@@ -1,0 +1,27 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+captures/
+.cxx/
+
+# Signing: never in git
+*.jks
+*.keystore
+keystore.properties
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local settings (addresses and keys for one person's setup)
+spike.properties
+dev.properties
+buildhost/local.env
+.claude/settings.local.json
+.env

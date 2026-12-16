@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en" data-s70="picture">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SolidState</title>
+<script>
+// Too old a browser (a TV whose WebView was never updated, or an old desktop browser): a plain message
+// instead of a deck that comes apart. Written in old JavaScript on purpose, so an old browser can run it.
+// The floor is Chrome 88 (see WebViewFloor.kt for why); the TV app checks the same before loading the page.
+(function () {
+  var ok = false;
+  try {
+    ok = !!(window.CSS && CSS.supports && CSS.supports('aspect-ratio', '1 / 1') && CSS.supports('selector(:is(a))')
+      && Array.prototype.flatMap && window.Promise && window.fetch);
+    if (ok) new Function('var a = null; a ||= 1; return a ?? 2;');
+  } catch (e) { ok = false; }
+  if (ok) return;
+  window.SOLIDSTATE_TOO_OLD = true;
+  var tv = /SolidStateTV/.test(navigator.userAgent), m = /Chrome\/(\d+)/.exec(navigator.userAgent);
+  var head = tv ? 'This TV\'s web component is too old for SolidState' : 'This browser is too old for SolidState';
+  var line = tv ? 'Update \u201cAndroid System WebView\u201d in the Play Store on this TV, then open SolidState again.'
+    : 'Open this page in an up-to-date browser.';
+  line += tv ? (m ? ' This TV has version ' + m[1] + ';' : '') + ' SolidState needs 88 or newer.'
+    : (m ? ' This one is version ' + m[1] + ';' : '') + ' SolidState needs Chrome 88 or newer, or another browser as recent.';
+  document.addEventListener('DOMContentLoaded', function () {
+    document.documentElement.className = '';
+    document.body.className = '';
+    document.body.style.cssText = 'margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;background:#070707;color:#e8dcc4;font-family:sans-serif';
+    document.body.innerHTML = '<div style="max-width:70vw"><div style="font-size:5vw;font-family:serif">SolidState</div>'
+      + '<p style="font-size:2vw;color:#a99f8c">' + head + '</p><p style="font-size:1.4vw;color:#8a8275">' + line + '</p></div>';
+  });
+})();
+</script>
+<script>
+// TV launch card, decided before anything paints: the deck used to show for a moment and then the
+// card was added by tv.js (the last script), which looked like a stumbling start. Once per app launch.
+(function () {
+  var d = document.documentElement;
+  if (!(new URLSearchParams(location.search).has('tv') || /SolidStateTV/.test(navigator.userAgent))) return;
+  d.classList.add('tv');
+  try { if (!sessionStorage.vinylSplash) { sessionStorage.vinylSplash = '1'; d.classList.add('splash'); } } catch (e) {}
+})();
+</script>
+<style>
+/* the launch card lives here, not in tv.css, so it is styled in the very first frame */
+#tvsplash{display:none}
+html.splash,html.splash body{background:#1a0f08}
+html.splash #tvsplash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;gap:3vw;
+  background:radial-gradient(ellipse at 38% 42%,#46301f,#1a0f08 72%);pointer-events:none;transition:opacity .7s,visibility 0s .7s}
+html.splash #tvsplash.out{opacity:0;visibility:hidden}
+#tvsplash .deck{height:38vh;border-radius:1.9vh;box-shadow:0 2vh 5vh rgba(0,0,0,.6);animation:splash-deck 1.2s cubic-bezier(.2,.7,.2,1) both;will-change:transform,opacity}
+#tvsplash .name{height:42vh;animation:splash-name 1.1s .45s cubic-bezier(.2,.7,.2,1) both;will-change:transform,opacity}
+@keyframes splash-deck{from{transform:translateX(-6vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes splash-name{from{transform:translateY(3vh);opacity:0}to{transform:none;opacity:1}}
+</style>
+<link rel="icon" type="image/png" href="icon.png">
+<!-- the fonts are part of the app (fonts/fonts.css): the page loads nothing from the internet -->
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tv.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body class="skin-hifi">
+<script>
+// Before anything is drawn: put up the deck this record plays on, when it is known from an earlier
+// visit. Otherwise the deck stays out of sight until app.js has asked which one it is.
+// Settings > Deck style can put every record on one deck (vinylDeckPref); then that deck goes up.
+(function () {
+  try {
+    var q = new URLSearchParams(location.search), r = q.get('r') || localStorage.vinylLastRecord;
+    // Seventies: the deck as a picture (data-s70="picture" on <html>). Take the attribute away, or open with
+    // ?s70=console, and the drawn console of 2026-12-09 is back: all of it is still in style.css.
+    if (q.get('s70') === 'console') document.documentElement.removeAttribute('data-s70');
+    var p = localStorage.vinylDeckPref || '';
+    var s = q.get('skin') || (/^(s70|s80|smod)$/.test(p) ? p : JSON.parse(localStorage.vinylDecks || '{}')[r]);
+    if (s && /^[a-z0-9]+$/.test(s)) { document.body.className = 'skin-' + s; return; }
+  } catch (e) {}
+  document.body.classList.add('undecided');
+})();
+</script>
+<div id="tvsplash"><img class="deck" src="brand-deck.webp" alt=""><img class="name" src="brand-stack.webp" alt="SolidState"></div>
+
+<div id="bar">
+  <span class="bar-title"><img src="icon.png" alt="">SolidState</span>
+  <span class="grp"><button id="crateBtn">Records</button></span>
+  <!-- the transport lives up here (the deck's own keys are scenery, though they still work) -->
+  <span class="grp transport">
+    <button class="ctl-toggle" data-act="toggle" title="Start / Stop (Space)"><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="ic-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span class="l-start">Start</span><span class="l-stop">Stop</span></button>
+    <button data-act="flip" title="Flip the record (F)"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 7.3 4.8H22l-3.6 4.4-3.6-4.4h2.4A6 6 0 0 0 6.2 10.3l-1.9-.6A8 8 0 0 1 12 4zM4.7 15.2H2l3.6-4.4 3.6 4.4H6.8a6 6 0 0 0 11 1.5l1.9.6A8 8 0 0 1 4.7 15.2z"/></svg>Flip</button>
+    <button id="skip" data-act="next" title="Next track (N)"><svg viewBox="0 0 24 24"><path d="M6 5v14l9.5-7zM16.5 5H19v14h-2.5z"/></svg>Next track</button>
+  </span>
+  <span class="grp" id="skins">
+    <button data-skin="s70">1 · Seventies</button>
+    <button data-skin="s80">2 · Eighties</button>
+    <button data-skin="smod">3 · Modern</button>
+  </span>
+  <span class="grp">
+    <button data-act="sounds" title="The deck's mechanical sounds (motor, arm, needle)">Deck sounds</button>
+    <button id="full">Full screen</button>
+  </span>
+  <span class="grp status" id="netStatus"></span>
+</div>
+
+<div id="fit">
+<div id="stage">
+
+  <div class="rack"><div class="knobs"><i></i><i></i><i></i><i></i><b></b></div><div class="plate2">SolidState<small>Stereo music system</small></div><div class="tune"></div><div class="r80keys"><button id="rkStart" title="Start / Stop"></button><button id="rkFlip" title="Flip"></button><i></i><i></i><i></i><i></i></div><div class="c70 c70-knobrow"><div><i></i><span>Volume</span></div><div><i></i><span>Bass</span></div><div><i></i><span>Treble</span></div><div><i></i><span>Balance</span></div><div><i></i><span>Tuning</span></div></div></div>
+
+  <!-- THE DECK ------------------------------------------------------- -->
+  <section id="deck">
+    <!-- Seventies 2 (trial): the console cabinet around the deck, seen from 10 degrees up; hidden on the other decks.
+         Its radio panel (side rule + five knobs) lives in .rack below, turned sideways. -->
+    <div class="c70 c70-front"><div class="c70-drawer"><i></i></div><div class="c70-door"></div><div class="c70-grille"><b></b></div></div>
+    <div class="c70 c70-top"></div>
+    <div class="c70 c70-plate"></div>
+    <div class="c70 c70-name"><b>DS-87</b><i>Stereo Music System</i></div>
+    <!-- Eighties / Modern: the deck is a picture, built by Gemini, with no arm or record on it,
+         cut out and scaled so its spindle sits on 430,496 and the record covers its mat; the arm is a picture too (.armimg) -->
+    <div class="dkimg"></div>
+    <div class="dkprint"><b>DS-87</b><span class="p80">DIRECT DRIVE AUTOMATIC TURNTABLE SYSTEM</span><i class="p80">QUARTZ SYNTHESIZER &#183; MODEL DS-87</i><span class="pmod">PRECISION HIGH-TORQUE</span><i class="pmod">DIRECT DRIVE TURNTABLE SYSTEM</i></div>
+    <div class="feet"></div>
+    <div class="plinth"><div class="plate"></div></div>
+    <div class="badge"><b>DS-87</b><span class="b-hifi">Synchronous Motor</span><span class="b-sys">Automatic</span><span class="b-mod">Direct Drive · Quartz</span></div>
+    <div class="sel sel-speed"><span>33</span><span>45</span><span>78</span><i></i></div>
+    <div class="sel sel-mode"><span>OFF</span><span>ON</span><span>AUTO</span><i></i></div>
+    <div class="sel sel-auto"><span>OFF</span><span>AUTO</span><i></i></div>
+    <div class="sel sel-size"><span>12</span><span>10</span><span>7</span></div>
+    <div class="adapter"></div>
+    <div class="askate"></div>
+    <div class="cuelever"></div>
+    <div class="pitch"><i></i><b></b></div>
+    <div class="target"></div>
+    <div class="speed33"><i></i>33⅓</div>
+    <div class="strobe"></div>
+
+    <div class="platter"><div class="rim"></div><div class="mat"></div><svg class="matlogo" viewBox="-350 -350 700 700"><path id="arc" d="M-205 0 A205 205 0 0 1 205 0" fill="none"/><text><textPath href="#arc" startOffset="50%" text-anchor="middle">solidstate · ss-87</textPath></text></svg></div>
+
+    <div class="record-wrap" id="recordWrap">
+      <div class="record" id="record">
+        <div class="grooves"></div>
+        <svg class="gaps" id="gaps" viewBox="-350 -350 700 700"></svg>
+        <img class="label" id="labelImg" alt="">
+      </div>
+      <div class="sheen"></div>
+    </div>
+    <div class="spindle"></div>
+
+    <div class="armbase"></div>
+    <div class="armrest"></div>
+    <div class="pivring"></div>
+    <div class="arm" id="arm">
+      <svg viewBox="-170 -90 780 180" width="780" height="180">
+        <g class="arm-hifi">
+          <rect x="-118" y="-22" width="70" height="44" rx="7" fill="url(#tubeD)"/>
+          <rect x="-58" y="-22" width="6" height="44" fill="#55585c"/>
+          <rect x="-50" y="-6" width="22" height="12" fill="#8d8d8d"/>
+          <path d="M-30 0 L452 20" stroke="#000" stroke-width="10" stroke-linecap="round" opacity=".35" transform="translate(3 6)"/>
+          <path d="M-30 0 L452 20" stroke="#8a8d91" stroke-width="8.5" stroke-linecap="round"/>
+          <path d="M-30 -1.2 L452 18.8" stroke="#f1f2f3" stroke-width="4" stroke-linecap="round"/>
+          <path d="M-30 -2.6 L452 17.4" stroke="#fff" stroke-width="1.2" opacity=".9"/>
+          <g transform="rotate(-15 452 20)">
+            <rect x="444" y="-2" width="94" height="44" rx="4" fill="#000" opacity=".4" transform="translate(4 7)"/>
+            <rect x="444" y="-2" width="94" height="44" rx="4" fill="#e3e4e5" stroke="#fafafa" stroke-width="1.5"/>
+            <rect x="452" y="4" width="62" height="32" rx="2" fill="url(#perf)"/>
+            <rect x="518" y="4" width="16" height="32" rx="2" fill="#151515"/>
+            <path d="M470 42 L466 66 L486 70 L488 42 Z" fill="#141414"/>
+          </g>
+        </g>
+        <g class="arm-sys">
+          <rect x="-96" y="-20" width="58" height="40" rx="5" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.5"/>
+          <path d="M-40 0 L340 0 C385 0 392 20 432 20 L452 20" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round" opacity=".35" transform="translate(3 6)"/>
+          <path d="M-40 0 L340 0 C385 0 392 20 432 20 L452 20" fill="none" stroke="url(#tubeD)" stroke-width="15" stroke-linecap="round"/>
+          <path d="M-30 -3 L330 -3" stroke="#fff" stroke-width="1.6" opacity=".35"/>
+          <g transform="rotate(-15 452 20)">
+            <path d="M440 4 L540 -6 L548 20 L540 46 L440 36 Z" fill="#000" opacity=".4" transform="translate(4 7)"/>
+            <path d="M440 4 L540 -6 Q550 20 540 46 L440 36 Z" fill="url(#shellW)" stroke="#fff" stroke-width="1"/>
+            <path d="M462 8 V32 M472 7 V33 M482 6 V34 M492 5 V35" stroke="#8c8a84" stroke-width="3.2" stroke-linecap="round"/>
+            <rect x="506" y="4" width="30" height="32" rx="2" fill="#141414"/>
+          </g>
+        </g>
+        <g class="arm-mod">
+          <rect x="-132" y="-26" width="78" height="52" rx="8" fill="url(#tubeD)"/>
+          <rect x="-66" y="-26" width="9" height="52" fill="#c9ccd0"/>
+          <rect x="-54" y="-8" width="20" height="16" fill="#6b6e72"/>
+          <path d="M-40 0 L196 0 C268 0 282 -42 346 -36 C414 -30 398 20 452 20" fill="none" stroke="#000" stroke-width="13" stroke-linecap="round" opacity=".4" transform="translate(3 6)"/>
+          <path d="M-40 0 L196 0 C268 0 282 -42 346 -36 C414 -30 398 20 452 20" fill="none" stroke="url(#tubeD)" stroke-width="11" stroke-linecap="round"/>
+          <path d="M-30 -2.5 L190 -2.5" stroke="#fff" stroke-width="1.4" opacity=".4"/>
+          <rect x="436" y="12" width="18" height="16" fill="#c9ccd0"/>
+          <g transform="rotate(-15 452 20)">
+            <rect x="446" y="0" width="90" height="40" rx="5" fill="#000" opacity=".4" transform="translate(4 7)"/>
+            <rect x="446" y="0" width="90" height="40" rx="5" fill="#17181a" stroke="#4a4d52" stroke-width="1.5"/>
+            <rect x="480" y="5" width="50" height="30" rx="2" fill="#0b0b0c"/>
+            <rect x="516" y="5" width="14" height="30" rx="2" fill="#35c46a"/>
+            <path d="M462 0 L452 -30" stroke="#2a2b2d" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </g>
+        <!-- Seventies 2: slim pale tube, square black pivot box, black head with a recessed
+             silver top, angled in towards the spindle. The whole arm is turned -4 degrees so the stylus (97 along the
+             head from its joint) lands on the arm's axis at 520, where setArm() expects it. -->
+        <g class="arm-s70"><g transform="rotate(-4)">
+          <path d="M-54 0 L430 0" stroke="url(#g70tube)" stroke-width="10" stroke-linecap="round"/>
+          <path d="M-50 -3 L428 -3" stroke="#fff" stroke-width="1.3" opacity=".7"/>
+          <rect x="-34" y="-24" width="73" height="48" rx="3" fill="url(#g70box)" stroke="#000" stroke-width="1"/>
+          <path d="M-31 -21H36" stroke="#fff" stroke-width="1" opacity=".22"/>
+          <rect x="-27" y="-5" width="59" height="10" rx="2" fill="#050505"/>
+          <g transform="rotate(22 429 0)">
+            <rect x="428" y="-31" width="13" height="23" rx="4.5" fill="#19191a" stroke="#000" stroke-width=".9"/>
+            <rect x="424" y="-10" width="25" height="20" rx="2" fill="#141415" stroke="#000" stroke-width=".9"/>
+            <rect x="443" y="-16" width="107" height="32" rx="2" fill="url(#g70shell)" stroke="#000" stroke-width="1.1"/>
+            <rect x="451" y="-10" width="84" height="20" rx="1.5" fill="url(#g70inset)" stroke="#050505" stroke-width="1.8"/>
+            <path d="M452.7 -7.8H533.3" stroke="#000" stroke-width="2.4" opacity=".38"/>
+            <path d="M452.7 8.4H533.3" stroke="#fff" stroke-width="1.1" opacity=".55"/>
+          </g>
+        </g></g>
+        <defs>
+          <linearGradient id="g70tube" gradientUnits="userSpaceOnUse" x1="0" y1="-5" x2="0" y2="5"><stop offset="0" stop-color="#fffdf5"/><stop offset=".45" stop-color="#e3dfd0"/><stop offset="1" stop-color="#8d897b"/></linearGradient>
+          <linearGradient id="g70box" gradientUnits="userSpaceOnUse" x1="0" y1="-24" x2="0" y2="24"><stop offset="0" stop-color="#6c6c6e"/><stop offset=".3" stop-color="#2b2b2d"/><stop offset="1" stop-color="#040404"/></linearGradient>
+          <linearGradient id="g70shell" gradientUnits="userSpaceOnUse" x1="0" y1="-16" x2="0" y2="16"><stop offset="0" stop-color="#434346"/><stop offset=".3" stop-color="#1e1e20"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
+          <linearGradient id="g70inset" gradientUnits="userSpaceOnUse" x1="0" y1="-10" x2="0" y2="10"><stop offset="0" stop-color="#9fa2a5"/><stop offset=".35" stop-color="#d3d6d9"/><stop offset="1" stop-color="#b1b4b7"/></linearGradient>
+          <pattern id="perf" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#d9dadb"/><circle cx="3.5" cy="3.5" r="1.7" fill="#4a4c4f"/></pattern>
+          <linearGradient id="shellW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset=".6" stop-color="#e4e2da"/><stop offset="1" stop-color="#b9b6ac"/></linearGradient>
+          <linearGradient id="tubeS" gradientUnits="userSpaceOnUse" x1="0" y1="-5" x2="0" y2="5"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#b6b6b6"/><stop offset="1" stop-color="#6f6f6f"/></linearGradient>
+          <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#b6b6b6"/><stop offset="1" stop-color="#6f6f6f"/></linearGradient>
+          <linearGradient id="tubeD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset=".5" stop-color="#1c1c1c"/><stop offset="1" stop-color="#050505"/></linearGradient>
+          <linearGradient id="cw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e6e6"/><stop offset=".45" stop-color="#9c9c9c"/><stop offset="1" stop-color="#4c4c4c"/></linearGradient>
+          <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf4e1"/><stop offset=".6" stop-color="#e9dfc6"/><stop offset="1" stop-color="#c3b796"/></linearGradient>
+        </defs>
+      </svg>
+      <img class="armimg" alt="">
+    </div>
+    <div class="armcap"></div>
+    <!-- Seventies (picture): the changer's gold overarm. It never moves; the needle arm (.arm) turns under it. -->
+    <div class="overarm"></div>
+
+    <div class="controls">
+      <button id="btnStart"><i></i>Start</button>
+      <button id="btnStop"><i></i>Stop</button>
+      <button id="btnFlip"><i></i>Flip</button>
+    </div>
+  </section>
+
+  <!-- NOW PLAYING ---------------------------------------------------- -->
+  <section id="now" class="panel">
+    <div class="album" id="albumLine"></div>
+    <div class="kicker" id="kicker">Ready</div>
+    <h1 id="title"></h1>
+    <div class="writers" id="writers"></div>
+    <div class="clock"><span id="tElapsed">0:00</span><em id="tLen"></em><span class="left" id="tLeft"></span></div>
+  </section>
+
+  <!-- SIDE MAP ------------------------------------------------------- -->
+  <section id="dial" class="panel">
+    <div class="glass">
+      <div class="side" id="dialSide">SIDE ONE</div>
+      <div class="scale"></div>
+      <div class="stations" id="stations"></div>
+      <div class="fill" id="dialFill"></div>
+      <div class="needle" id="dialNeedle"></div>
+    </div>
+  </section>
+
+  <section id="tracklist" class="panel">
+    <h3 id="tlHead">Side One</h3>
+    <ol id="tlList"></ol>
+  </section>
+
+  <!-- METERS --------------------------------------------------------- -->
+  <section id="meters">
+    <div class="vu" id="vuL"><div class="face"><span class="mk">VU</span><span class="ch">LEFT</span><div class="ndl"></div></div></div>
+    <div class="vu" id="vuR"><div class="face"><span class="mk">VU</span><span class="ch">RIGHT</span><div class="ndl"></div></div></div>
+    <div class="spectrum" id="spectrum"></div>
+  </section>
+
+  <!-- WHO IS PLAYING ------------------------------------------------- -->
+  <section id="players" class="panel">
+    <h3 id="plHead">On this track</h3>
+    <ul id="playerList"></ul>
+  </section>
+
+  <!-- ARTWORK -------------------------------------------------------- -->
+  <section id="art" class="panel">
+    <div class="peek" id="peek"><img alt=""></div>
+    <div class="frame" id="artFrame"></div>
+  </section>
+
+  <!-- FACTS ---------------------------------------------------------- -->
+  <section id="facts" class="panel">
+    <div id="factBody"></div>
+    <div class="src" id="factSrc"></div>
+    <div class="cap" id="artCap"></div>
+  </section>
+
+  <div class="flyrec" id="flyrec"><div class="grooves"></div><img alt=""></div>
+</div>
+</div>
+
+
+<div id="crate" hidden>
+  <div class="crate-head"><span class="brand"><img class="deck" src="brand-deck.webp" alt=""><img class="name" src="brand-line.webp" alt="SolidState"></span><div class="crate-title"><h2>The record shelf</h2><span id="crateCount"></span></div><input id="crateFind" placeholder="Find an artist or album" autocomplete="off"><div class="crate-sort"><button id="crateSort" aria-haspopup="menu" aria-expanded="false">Sort · Artist</button><div class="crate-menu" id="crateSortMenu" role="menu" hidden><button data-sort="artist" role="menuitemradio">Artist, A to Z</button><button data-sort="album" role="menuitemradio">Album, A to Z</button><button data-sort="old" role="menuitemradio">Year, oldest first</button><button data-sort="new" role="menuitemradio">Year, newest first</button></div></div><button id="crateSetup">Settings</button><button id="crateClose">Close</button></div>
+  <p class="crate-note" id="crateNote" hidden></p>
+  <div class="crate-grid" id="crateGrid"></div>
+</div>
+
+<!-- TROUBLE: what went wrong with the music server, over everything else (app.js showTrouble) -->
+<div id="trouble" hidden role="alertdialog" aria-labelledby="troubleHead" aria-describedby="troubleText">
+  <div class="trouble-card"><h2 id="troubleHead"></h2><p id="troubleText"></p><div class="trouble-row" id="troubleRow"></div></div>
+</div>
+
+<!-- SETTINGS: over the deck, so the record keeps playing (settings.js) -->
+<div id="settings" hidden role="dialog" aria-label="Settings">
+  <div class="set-head"><span class="brand"><img class="deck" src="brand-deck.webp" alt=""><img class="name" src="brand-line.webp" alt="SolidState"></span><h2>Settings</h2><button type="button" id="setClose">Close</button></div>
+  <div class="set-body" id="setBody">
+    <section>
+      <h3>Music server</h3>
+      <p class="set-line" id="setServer">&nbsp;</p>
+      <p class="set-sub" id="setWho"></p>
+      <p class="set-sub" id="setShelf"></p>
+      <div class="set-row"><button type="button" id="setRefresh">Check for new albums</button><button type="button" id="setChange">Change server or sign out</button></div>
+      <p class="set-note">Changing the server opens the setup screen, which stops the record.</p>
+    </section>
+    <section>
+      <h3>Deck style</h3>
+      <div class="set-row" id="setDeck"><button type="button" data-v="">Match the record</button><button type="button" data-v="s70">Seventies</button><button type="button" data-v="s80">Eighties</button><button type="button" data-v="smod">Modern</button></div>
+      <p class="set-note">Match the record puts each record on the deck of its era. Swapping the deck from the player changes it for that record only, until it is opened again.</p>
+    </section>
+    <section>
+      <h3>Deck sounds</h3>
+      <div class="set-row" id="setSfx"><button type="button" data-v="0">Off</button><button type="button" data-v="0.5">Quiet</button><button type="button" data-v="1">Normal</button><button type="button" data-v="2">Loud</button></div>
+      <p class="set-note">The motor, the arm, the needle and the keys. The music itself is not changed.</p>
+    </section>
+    <section>
+      <h3>Storage</h3>
+      <p class="set-sub" id="setPictures">&nbsp;</p>
+      <p class="set-sub" id="setConverted">&nbsp;</p>
+      <div class="set-row" id="setSize"><button type="button" data-v="small">Small</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="large">Large</button></div>
+      <div class="set-row"><button type="button" id="setClear">Clear pictures and converted songs</button></div>
+      <p class="set-note">Both are fetched again when a record needs them. Album look-ups (sides and facts) are small and always kept.</p>
+    </section>
+    <section class="set-about">
+      <h3>About</h3>
+      <p class="set-logo"><img class="deck" src="brand-deck.webp" alt=""><img class="name" src="brand-stack.webp" alt=""></p>
+      <!-- no tabindex: a wide line here would draw the remote's Down past the narrow update buttons below it -->
+      <p class="set-text"><b>SolidState</b> <span id="setVersion"></span></p>
+      <div id="setUpdate" hidden>
+        <p class="set-sub" id="setUpdateLine"></p>
+        <div class="set-row"><button type="button" id="setUpdateNow" hidden>Update</button><button type="button" id="setUpdateCheck">Check for updates</button></div>
+        <p class="set-text" tabindex="0"><b>Updates:</b> when it is opened (and when you come back to it after an hour), SolidState asks GitHub (github.com) for one small file that says what the newest version is. Nothing about you or your music is sent.</p>
+      </div>
+      <p class="set-text" tabindex="0"><b>Your music</b> and its covers come from your own music server. A Plex account is linked through plex.tv. An album with no cover gets a plain sleeve drawn by SolidState.</p>
+      <p class="set-text" tabindex="0"><b>Sides, credits and first-release years</b> come from MusicBrainz (musicbrainz.org), whose core data is free for anyone to use (CC0).</p>
+      <p class="set-text" tabindex="0"><b>Sleeve scans</b> come from the Cover Art Archive (coverartarchive.org). Each picture belongs to its owner.</p>
+      <p class="set-text" tabindex="0"><b>Album and artist stories and song notes</b> come from Wikipedia, under the Creative Commons Attribution-ShareAlike licence (CC BY-SA). Each card names its source.</p>
+      <p class="set-text" tabindex="0"><b>Nothing else</b> is contacted: no accounts of SolidState's own, no adverts and no tracking.</p>
+      <p class="set-text" tabindex="0"><b>Built with</b> NanoHTTPD 2.3.1 (BSD 3-Clause licence), ZXing core 3.5.3 for the QR code (Apache License 2.0) and the Kotlin standard library (Apache License 2.0).</p>
+      <p class="set-text" tabindex="0"><b>Fonts:</b> Barlow Condensed, Dancing Script, Fraunces, Inter, Josefin Sans and Share Tech Mono, under the SIL Open Font License 1.1. They are part of the app, so nothing is fetched to draw them. Each font's copyright line is in fonts/OFL.txt.</p>
+    </section>
+  </div>
+  <div class="set-toast" id="setToast" role="status"></div>
+</div>
+<audio id="a0" preload="auto"></audio><audio id="a1" preload="auto"></audio>
+<script src="sfx.js"></script>
+<script src="app.js"></script>
+<script src="settings.js"></script>
+<script src="update.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>

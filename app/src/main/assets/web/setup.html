@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>SolidState setup</title>
+<script>
+// Too old a browser for SolidState: a plain message instead of a broken screen. Old JavaScript on purpose.
+// The same check as index.html (Chrome 88, see WebViewFloor.kt). On a phone this never runs: the phone
+// door's page rules allow no script inside the page, and the phone page is left exactly as it was.
+(function () {
+  var ok = false;
+  try {
+    ok = !!(window.CSS && CSS.supports && CSS.supports('aspect-ratio', '1 / 1') && CSS.supports('selector(:is(a))')
+      && Array.prototype.flatMap && window.Promise && window.fetch);
+    if (ok) new Function('var a = null; a ||= 1; return a ?? 2;');
+  } catch (e) { ok = false; }
+  if (ok) return;
+  var tv = /SolidStateTV/.test(navigator.userAgent), m = /Chrome\/(\d+)/.exec(navigator.userAgent);
+  var head = tv ? 'This TV\'s web component is too old for SolidState' : 'This browser is too old for SolidState';
+  var line = tv ? 'Update “Android System WebView” in the Play Store on this TV, then open SolidState again.'
+    : 'Open this page in an up-to-date browser.';
+  line += tv ? (m ? ' This TV has version ' + m[1] + ';' : '') + ' SolidState needs 88 or newer.'
+    : (m ? ' This one is version ' + m[1] + ';' : '') + ' SolidState needs Chrome 88 or newer, or another browser as recent.';
+  document.addEventListener('DOMContentLoaded', function () {
+    document.body.style.cssText = 'margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;background:#070707;color:#e8dcc4;font-family:sans-serif';
+    document.body.innerHTML = '<div style="max-width:70vw"><div style="font-size:5vw;font-family:serif">SolidState</div>'
+      + '<p style="font-size:2vw;color:#a99f8c">' + head + '</p><p style="font-size:1.4vw;color:#8a8275">' + line + '</p></div>';
+  });
+})();
+</script>
+<link rel="icon" type="image/png" href="icon.png">
+<!-- This page is also what a phone opens from the QR code. It loads nothing from the internet:
+     no fonts, no scripts, no pictures. Everything comes from the TV. -->
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<header>
+  <img class="deck" src="brand-deck.webp" alt=""><img class="name" src="brand-line.webp" alt="SolidState"><span id="where"></span>
+</header>
+<main>
+  <section id="steps">
+
+    <div class="step" id="stServer" hidden>
+      <h1>Connect your music server</h1>
+      <p class="lead">SolidState plays the albums on your own music server: Jellyfin, Emby, Navidrome (and other Subsonic servers) or Plex.</p>
+      <div id="found"></div>
+      <label for="addr">Server address</label>
+      <input id="addr" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="done" placeholder="192.168.1.10:8096">
+      <div class="row">
+        <button id="btnCheck" class="primary">Connect</button>
+        <button id="btnPlex">Connect Plex</button>
+        <button id="btnKeep" hidden>Keep the current server</button>
+      </div>
+      <p class="err" id="errServer"></p>
+      <p class="fine">Plex connects through plex.tv with a short code instead of an address.</p>
+    </div>
+
+    <div class="step" id="stSignin" hidden>
+      <h1 id="srvName"></h1>
+      <p class="lead" id="srvLine"></p>
+      <div id="qc" hidden>
+        <div class="code"><span id="qcLabel">Quick Connect code</span><b id="qcCode"></b></div>
+        <ol id="qcHow"></ol>
+        <p class="wait"><i class="spin"></i><span id="qcWait">Waiting for the code to be approved</span></p>
+      </div>
+      <p class="wait" id="working" hidden><i class="spin"></i>Finding your Plex server</p>
+      <div id="choices"></div>
+      <p class="err" id="errSignin"></p>
+      <div id="pw" hidden>
+        <label for="user">User name</label>
+        <input id="user" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next">
+        <label for="pass">Password</label>
+        <input id="pass" type="password" autocomplete="current-password" enterkeyhint="done">
+        <p class="fine" id="pwNote"></p>
+      </div>
+      <div class="row">
+        <button id="btnLogin" class="primary" hidden>Sign in</button>
+        <button id="btnNewCode" hidden>Get a new code</button>
+        <button id="btnPw">Use a name and password instead</button>
+        <button id="btnOther">Different server</button>
+      </div>
+      <p class="fine" id="newNote" hidden></p>
+    </div>
+
+    <div class="step" id="stDone" hidden>
+      <h1 id="doneHead">Connected</h1>
+      <p class="lead" id="doneLine"></p>
+      <p id="libLine"></p>
+      <div class="row" id="doneRow">
+        <button id="btnDeck" class="primary">Back to the records</button>
+        <button id="btnRefresh">Check for new albums</button>
+        <button id="btnChange">Use a different server</button>
+        <button id="btnOut">Sign out</button>
+      </div>
+    </div>
+
+    <div class="step" id="stClosed" hidden>
+      <h1>This page has closed</h1>
+      <p class="lead">The setup page only stays open while the TV shows its setup screen. Open Settings on the TV for a new code.</p>
+    </div>
+
+  </section>
+
+  <aside id="phone" hidden>
+    <h2>Easier on your phone</h2>
+    <div id="phoneOn">
+      <img id="qr" alt="QR code for setting up from a phone">
+      <p>Point your phone's camera here, or open</p>
+      <p id="phoneUrl"></p>
+      <p class="fine">Your phone needs to be on the same Wi-Fi. The page comes straight from this TV and nothing you type leaves your home network.</p>
+    </div>
+    <div id="phoneOff" hidden>
+      <p>The code has timed out.</p>
+      <button id="btnPhone">Show a new code</button>
+    </div>
+  </aside>
+</main>
+<div id="toast"></div>
+<script src="setup.js"></script>
+</body>
+</html>

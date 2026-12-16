@@ -1,0 +1,22 @@
+# For buildhost/devserve.sh only (the app's service run on a desktop, no TV). Never built into the app.
+# Copy to dev.properties (git-ignored) and fill in; without it the dev service starts at the setup screen.
+jellyfin.url=http://192.168.1.10:8096
+# Jellyfin Dashboard > API Keys > new key. Revoke it there when you are done testing.
+jellyfin.token=
+# Optional: a Jellyfin user id, to see the library as that user does.
+jellyfin.userId=
+
+# Or a Subsonic server such as Navidrome: a user name and password. The dev service makes the salt and token
+# from the password itself; the password stays in this git-ignored file. With both filled in, source=subsonic picks this one.
+subsonic.url=http://192.168.1.10:4533
+subsonic.user=
+subsonic.password=
+# source=subsonic
+
+# Or Emby: Dashboard > Advanced > API Keys > new key. Revoke it there when you are done testing.
+# With more than one server filled in, source=jellyfin, source=emby or source=subsonic picks one.
+emby.url=http://192.168.1.10:8096
+emby.token=
+# Optional: an Emby user id, to see the library as that user does.
+emby.userId=
+# source=emby

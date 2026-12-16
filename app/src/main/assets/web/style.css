@@ -1,0 +1,793 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#050505;color:#eee;font-family:"Barlow Condensed","Arial Narrow",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+
+/* ---- mockup bar (not part of the design) ---- */
+#bar{width:100%;display:flex;gap:22px;align-items:center;padding:7px 14px;background:#17181a;border-bottom:1px solid #2c2e31;font:500 14px/1 system-ui,sans-serif;color:#9a9da3;flex:none;flex-wrap:wrap}
+#bar .bar-title{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:#d8cdb8}
+#bar .bar-title img{width:22px;height:22px}
+#bar .grp{display:flex;gap:4px;align-items:center}
+#bar .lbl{margin-right:4px}
+#bar button{padding:6px 11px;border-radius:5px;background:#24262a;color:#c9ccd1}
+#bar button:hover{background:#303338}
+#bar button.on{background:#e8e2d2;color:#141414}
+#bar button svg{width:13px;height:13px;fill:currentColor;vertical-align:-2px;margin-right:6px}
+#bar .transport button{min-width:74px}
+#bar .transport .ctl-toggle{min-width:84px;background:#3a3d42;color:#f1ece0}
+/* Start/Stop: one key whose face follows the deck */
+.ctl-toggle .ic-stop,.ctl-toggle .l-stop{display:none}
+body:is([data-state=playing],[data-state=busy]) .ctl-toggle :is(.ic-stop,.l-stop){display:inline-block}
+body:is([data-state=playing],[data-state=busy]) .ctl-toggle :is(.ic-play,.l-start){display:none}
+body{--acc:#ffb347}.skin-s80{--acc:#5fe0d3}.skin-smod{--acc:#35c46a}
+:fullscreen #bar{display:none}
+
+#fit{position:relative;flex:none}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+#stage>section,#stage>.rack{position:absolute}
+h1,h3,h4{font-weight:inherit}
+ul,ol{list-style:none}
+
+/* ================= DECK (1000 x 1000) ================= */
+/* the camera tilt shared by every tilted deck (Seventies, Eighties, Modern). 10deg in a
+   2600px perspective leaned too far back; 7deg in 4000px is flatter. Change it here only. */
+body{--tilt:7deg;--persp:4000px}
+#deck{width:1000px;height:1000px}
+#deck>*{position:absolute}
+.plinth{inset:0;border-radius:22px}
+.plate{position:absolute;inset:26px;border-radius:10px}
+.platter{left:68px;top:134px;width:724px;height:724px;border-radius:50%}
+.rim,.mat{position:absolute;border-radius:50%}
+.rim{inset:0}
+.mat{inset:14px}
+.record-wrap{left:80px;top:146px;width:700px;height:700px;opacity:0;transition:opacity .25s}
+.loaded .record-wrap{opacity:1}
+.record{position:absolute;inset:0;border-radius:50%;background:#0a0a0a;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+.grooves{position:absolute;inset:0;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,#0c0c0c 0 33.5%,rgba(0,0,0,.6) 33.7% 41.6%,transparent 42% 96.3%,#0d0d0d 96.6% 98.8%,#242424 99.2% 100%),
+    repeating-radial-gradient(circle,#070707 0 1.5px,#181818 1.5px 3.1px)}
+.gaps{position:absolute;inset:0;width:100%;height:100%}
+/* coloured vinyl (Discogs format text): app.js paints --vinyl; grooves turn to soft light/dark rings */
+.record[data-finish],.flyrec[data-finish]{background:var(--vinyl)}
+.record[data-finish] .grooves,.flyrec[data-finish] .grooves{
+  background:
+    radial-gradient(circle closest-side,transparent 0 41.6%,rgba(255,255,255,.07) 42% 42.6%,transparent 43% 96.3%,rgba(0,0,0,.14) 96.6% 98.8%,rgba(255,255,255,.18) 99.2% 100%),
+    repeating-radial-gradient(circle,rgba(0,0,0,.13) 0 1.5px,rgba(255,255,255,.045) 1.5px 3.1px)}
+.record[data-finish=translucent],.record[data-finish=clear],.record[data-finish=inner]{box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.record[data-finish] .gaps circle[stroke="#000"]{opacity:.3}
+.record-wrap:has(.record[data-finish=clear]) .sheen,.record-wrap:has(.record[data-finish=translucent]) .sheen,.record-wrap:has(.record[data-finish=inner]) .sheen{--sheen:rgba(255,255,255,.3);--sheen2:rgba(255,255,255,.2)}
+.record[data-finish] .gaps circle[stroke="#fff"]{opacity:.3}
+
+.label{position:absolute;left:234px;top:234px;width:232px;height:232px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:conic-gradient(from 20deg,transparent 0 6%,var(--sheen,rgba(255,255,255,.16)) 12%,transparent 19% 50%,var(--sheen2,rgba(255,255,255,.11)) 58%,transparent 66% 100%);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 33.5%,#000 34% 99%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 0 33.5%,#000 34% 99%,transparent 100%)}
+.spindle{left:421px;top:487px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9a9a9a 55%,#444);box-shadow:0 2px 3px rgba(0,0,0,.6)}
+.armbase{left:798px;top:114px;width:124px;height:124px;border-radius:50%}
+.armcap{left:832px;top:148px;width:56px;height:56px;border-radius:50%}
+.armrest{left:811px;top:555px;width:40px;height:40px;border-radius:50%}
+.arm{left:860px;top:176px;width:0;height:0;transform-origin:0 0;transition:transform 1.6s cubic-bezier(.45,.05,.25,1)}
+.arm.tracking{transition:none}
+.arm svg{position:absolute;left:-170px;top:-90px;overflow:visible;transform-origin:170px 90px;transition:transform .4s,filter .4s;filter:drop-shadow(3px 5px 3px rgba(0,0,0,.5))}
+.arm.lifted svg{transform:scale(1.03);filter:drop-shadow(16px 24px 10px rgba(0,0,0,.4))}
+.arm svg>g{display:none}
+.skin-hifi .arm-hifi,.skin-led .arm-led,.skin-console .arm-console{display:inline}
+.controls{left:60px;top:892px;display:flex;gap:16px}
+.controls button{width:150px;height:62px;font-size:25px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:12px;transition:transform .08s}
+.controls button:active{transform:translateY(2px)}
+.controls i{width:12px;height:12px;border-radius:50%;background:#3a2a20;transition:.3s}
+.badge{right:60px;top:900px;text-align:right;line-height:1.1}
+.badge b{display:block;font-size:30px;letter-spacing:.2em}
+.badge span{font-size:18px;letter-spacing:.18em;text-transform:uppercase;opacity:.7}
+.speed33{left:560px;top:908px;font-family:"Barlow Condensed",Arial,sans-serif;font-size:22px;letter-spacing:.1em;display:flex;align-items:center;gap:10px}
+.speed33 i{width:10px;height:10px;border-radius:50%;background:#ff5a2a;box-shadow:0 0 10px #ff5a2a}
+.strobe{left:120px;top:760px;width:44px;height:44px;border-radius:50%}
+.flyrec{position:absolute;left:0;top:0;width:700px;height:700px;border-radius:50%;display:none;transform-origin:0 0;z-index:30;background:#0a0a0a;box-shadow:0 30px 60px rgba(0,0,0,.6)}
+.flyrec img{position:absolute;left:234px;top:234px;width:232px;height:232px;border-radius:50%;object-fit:cover}
+
+.sel,.adapter,.askate,.cuelever,.pitch,.target,.matlogo,.feet,.badge span,.rack .plate2,.rack .tune,.rack .knobs b{display:none}
+.matlogo{position:absolute;inset:0;width:100%;height:100%}
+
+/* ================= layout shared by every deck =================
+   left half: artwork with the facts laid over its foot
+   right half: now playing / deck + side list + players / receiver strip */
+#stage>section{z-index:1}
+#art{left:0;top:0;width:960px;height:1080px;background:#000;overflow:hidden;z-index:2;box-shadow:24px 0 70px rgba(0,0,0,.55)}
+#art .frame{position:absolute;inset:0 0 120px 0;overflow:hidden;background:#0a0a0a}
+#art .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s;animation:burns 14s linear forwards}
+#art .frame img.in{opacity:1}
+@keyframes burns{from{object-position:var(--from);transform:scale(1)}to{object-position:var(--to);transform:scale(1.025)}}
+#facts .cap{position:absolute;right:56px;bottom:32px;font-size:18px;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+#art .frame img.early{transition-duration:.45s}
+/* While a record is fetched its cover is already up, and the facts panel says what is on the way. */
+#factBody h4 .fetchspin{display:inline-block;width:20px;height:20px;margin-right:16px;vertical-align:-3px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.25);border-top-color:currentColor;animation:fetchspin 1.1s linear infinite}
+@keyframes fetchspin{to{transform:rotate(360deg)}}
+/* The deck is not shown until it is known which one this record plays on, and a change of deck fades. */
+.undecided #stage>:not(#art):not(#facts){visibility:hidden}
+#stage{transition:opacity .35s}
+#stage.swap{opacity:0}
+#art .peek{position:absolute;left:20%;top:16.5%;width:60%;aspect-ratio:1;border-radius:50%;opacity:0;pointer-events:none}
+#art .peek img{display:none}
+#facts{left:0;top:700px;width:960px;height:380px;z-index:3;padding:0 56px 74px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(transparent,var(--scrim) 42%,var(--scrim2) 68%)}
+#factBody{opacity:0}
+#factBody.in{animation:rise .9s both}
+#factBody h4{font-size:21px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:10px}
+#factBody h4 em{font-style:normal;margin-right:10px}
+#facts p{margin-bottom:8px}
+#facts .src{position:absolute;left:56px;bottom:32px;letter-spacing:.16em;text-transform:uppercase;font-size:18px;opacity:.7}
+
+#now{left:990px;top:26px;width:900px;height:192px}
+#now .album{font-size:23px;letter-spacing:.06em;max-width:540px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now .kicker{letter-spacing:.2em;text-transform:uppercase;font-size:21px;margin-top:8px}
+#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title.in{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(34px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+#now .writers{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now .clock{position:absolute;right:0;top:0;font-size:23px;text-align:right;font-variant-numeric:tabular-nums}
+#now .clock #tElapsed{font-weight:600}
+#now .clock .left{margin-left:14px;padding-left:14px;border-left:1px solid currentColor}
+
+#deck{left:990px;top:228px;transform:scale(.62);transform-origin:0 0}
+
+#tracklist{left:1630px;top:228px;width:260px;height:246px;overflow:hidden}
+#tracklist h3,#players h3{font-size:19px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:6px}
+#tlList li{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:21px;line-height:1.12;padding:6px 0 8px;opacity:.55;transition:opacity .5s}
+#tlList li.on{opacity:1;font-weight:600}
+#tlList li.done{opacity:.8}
+#tlList .d{font-variant-numeric:tabular-nums;opacity:.75;font-weight:400}
+#tlList .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.12)}
+#tlList .bar i{display:block;height:100%;width:0}
+#tlList li.done .bar i{width:100%!important}
+#players{left:1630px;top:482px;width:260px;height:366px;overflow:hidden;padding-top:12px}
+#playerList li{animation:rise .7s both;margin-bottom:5px;line-height:1.1}
+#playerList b{display:block;font-weight:600;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#playerList span{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#playerList li.bv span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+.rack{left:990px;top:866px;width:900px;height:186px;z-index:1}
+.rack>*{position:absolute}
+#dial,#meters{z-index:2}
+#dial .glass{position:absolute;inset:0;overflow:hidden}
+#dial .side{position:absolute;left:18px;top:9px;font-size:16px;letter-spacing:.3em}
+#dial .stations{position:absolute;left:24px;right:24px;top:0;bottom:0}
+#dial .st{position:absolute;bottom:8px;padding-left:8px;border-left:2px solid currentColor;opacity:.5;transition:opacity .5s}
+#dial .st.on{opacity:1}
+#dial .st i{font-style:normal;font-size:22px;line-height:1}
+#dial .st span{display:none}
+#dial .needle{position:absolute;width:3px;left:calc(24px + (100% - 48px)*var(--p,0));display:none}
+#dial .fill{position:absolute;left:24px;width:calc((100% - 48px)*var(--p,0));display:none}
+.vu,.spectrum{display:none}
+.vu{width:232px;height:130px;padding:6px;border-radius:6px;background:#161616;box-shadow:inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,.6);zoom:.72}
+.knobs{display:flex;gap:22px;align-items:center}
+.knobs i{width:48px;height:48px;border-radius:50%;background:conic-gradient(from 40deg,#eee,#8f8f8f,#f4f4f4,#7d7d7d,#eee);box-shadow:0 4px 8px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.35);position:relative}
+.knobs i::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:14px;margin-left:-1.5px;background:#2a2a2a;border-radius:2px}
+.knobs i:nth-child(2){transform:rotate(-50deg)}.knobs i:nth-child(3){transform:rotate(70deg)}.knobs i:nth-child(4){transform:rotate(-120deg)}
+.vu .face{position:relative;width:100%;height:100%;overflow:hidden;border-radius:3px;background:radial-gradient(120% 140% at 50% 110%,#fff3cf,#ffc66b 55%,#c9801f);box-shadow:inset 0 0 22px rgba(120,50,0,.45)}
+.vu .face::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(circle at 50% 118%,transparent 0 99px,#3a2410 100px 102px,transparent 103px),
+  repeating-conic-gradient(from -50.4deg at 50% 118%,#3a2410 0 .8deg,transparent .8deg 10deg);
+  -webkit-mask:radial-gradient(circle at 50% 118%,transparent 0 84px,#000 85px 103px,transparent 104px);mask:radial-gradient(circle at 50% 118%,transparent 0 84px,#000 85px 103px,transparent 104px)}
+.vu .face::after{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg at 50% 118%,transparent 0 24deg,#c2261c 24deg 52deg,transparent 52deg);
+  -webkit-mask:radial-gradient(circle at 50% 118%,transparent 0 103px,#000 104px 110px,transparent 111px);mask:radial-gradient(circle at 50% 118%,transparent 0 103px,#000 104px 110px,transparent 111px)}
+.vu .mk{position:absolute;right:10px;top:5px;font-size:17px;font-weight:600;color:#3a2410}
+.vu .ch{position:absolute;left:10px;top:6px;font-size:15px;letter-spacing:.2em;color:#4a2e12}
+.vu .ndl{position:absolute;left:50%;top:26px;width:2px;height:113px;margin-left:-1px;background:#1c1008;transform-origin:50% 100%;transform:rotate(calc(-44deg + var(--v,0)*96deg))}
+
+.spectrum{gap:5px;height:100%;padding:12px 14px}
+.spectrum i{flex:1;height:100%;clip-path:inset(calc((1 - max(var(--v,0),.06))*100%) 0 0 0)}
+
+/* =====================================================================
+   DECK 1 · 1970s HI-FI  (walnut, brushed aluminium, amber lamps)
+   ===================================================================== */
+:is(.skin-hifi,.skin-s70){--sheen:rgba(255,214,160,.2);--sheen2:rgba(255,236,210,.1);--scrim:rgba(28,15,8,.9);--scrim2:#1c0f08}
+:is(.skin-hifi,.skin-s70) #stage{color:#f3e6cd;
+  background:
+    radial-gradient(1200px 800px at 75% 50%,rgba(255,170,80,.10),transparent 70%),
+    repeating-linear-gradient(91deg,rgba(0,0,0,.16) 0 2px,transparent 2px 11px),
+    repeating-linear-gradient(89deg,rgba(255,190,120,.05) 0 1px,transparent 1px 29px),
+    linear-gradient(100deg,#2c190e,#3a2314 45%,#24140b)}
+:is(.skin-hifi,.skin-s70) .plinth{border-radius:10px;background:
+    repeating-linear-gradient(0deg,rgba(70,30,0,.2) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(1deg,rgba(255,215,150,.1) 0 1px,transparent 1px 23px),
+    linear-gradient(90deg,#b5651d,#c98236 35%,#b86a22 70%,#a85c1a);
+  box-shadow:0 30px 70px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,225,170,.35),inset 0 -3px 0 rgba(60,25,0,.5)}
+/* deck plate: gloss-black well with a brushed aluminium strip across the front */
+:is(.skin-hifi,.skin-s70) .plate{border-radius:4px;background:
+    linear-gradient(to bottom,transparent 0 842px,#f4f5f6 842px 845px,transparent 845px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px 3px) 0 845px/100% 103px no-repeat,
+    linear-gradient(to bottom,transparent 0 845px,#d3d6d9 845px,#b9bcc0 100%),
+    linear-gradient(150deg,#262628,#141415 55%,#1d1d1f);
+  box-shadow:inset 0 0 0 2px #070707,0 0 0 3px rgba(80,35,5,.6),inset 0 30px 50px rgba(255,255,255,.04)}
+:is(.skin-hifi,.skin-s70) .rim,:is(.skin-hifi,.skin-s70) .strobe,:is(.skin-hifi,.skin-s70) .speed33{display:none}
+:is(.skin-hifi,.skin-s70) .platter{background:
+    conic-gradient(from 200deg,rgba(255,255,255,.75),transparent 14%,transparent 42%,rgba(255,255,255,.5) 52%,transparent 62%,transparent 90%,rgba(255,255,255,.75)),
+    radial-gradient(circle closest-side,#2b2b2e 0 93.6%,#7c7f83 94%,#d0d3d6 95.2%,#eef0f1 97.4%,#8b8e92 100%);
+  box-shadow:0 10px 20px rgba(0,0,0,.65)}
+:is(.skin-hifi,.skin-s70) .mat{background:
+    radial-gradient(circle closest-side,#d2d5d8 0 2.6%,#a9adb1 3% 15.4%,#6f7276 15.8% 16.6%,transparent 17%),
+    radial-gradient(circle closest-side,transparent 0 40%,#3c3c40 40.4% 41.6%,transparent 42% 60%,#3c3c40 60.4% 62.4%,transparent 62.8% 71%,#38383b 71.4% 72.4%,transparent 72.8% 92.6%,#404044 93% 96.4%,transparent 96.8%),
+    radial-gradient(circle,#313134,#262629)}
+:is(.skin-hifi,.skin-s70) .armbase{left:806px;top:112px;width:112px;height:128px;border-radius:10px;background:linear-gradient(145deg,#343436,#0e0e0f);box-shadow:0 6px 12px rgba(0,0,0,.6),inset 0 0 0 2px #4a4a4c,inset 0 0 0 5px #0a0a0a}
+:is(.skin-hifi,.skin-s70) .armcap{background:radial-gradient(circle at 35% 30%,#fff,#b4b4b4 55%,#555);box-shadow:0 3px 6px rgba(0,0,0,.6)}
+:is(.skin-hifi,.skin-s70) .armrest{border-radius:6px;background:linear-gradient(90deg,#0c0c0d 0 62%,#b08d4a 62%);box-shadow:inset 0 0 0 2px #3a3a3c,0 3px 5px rgba(0,0,0,.6)}
+:is(.skin-hifi,.skin-s70) .controls{top:893px}
+:is(.skin-hifi,.skin-s70) .controls button{width:146px;height:60px;font-size:23px;color:#f2f2f2;font-weight:600;border-radius:4px;background:linear-gradient(#333335,#0d0d0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 #050505,0 8px 12px rgba(0,0,0,.4)}
+:is(.skin-hifi,.skin-s70) .controls i{background:#4a3520}
+:is(.skin-hifi,.skin-s70) .controls button.lit i{background:#ffb347;box-shadow:0 0 12px 3px #ff9a2a}
+:is(.skin-hifi,.skin-s70) .badge{color:#141414;right:auto;left:548px;top:894px;width:196px;text-align:left}
+:is(.skin-hifi,.skin-s70) .badge b{font-size:31px;font-weight:600;letter-spacing:.22em}
+:is(.skin-hifi,.skin-s70) .badge .b-hifi{display:flex;align-items:center;gap:7px;font-size:12.5px;letter-spacing:.12em;opacity:1;white-space:nowrap;margin-top:3px}
+:is(.skin-hifi,.skin-s70) .badge .b-hifi::before,:is(.skin-hifi,.skin-s70) .badge .b-hifi::after{content:"";flex:1;height:1px;background:#141414}
+:is(.skin-hifi,.skin-s70) .sel-auto{display:block;left:772px;top:890px;width:176px;height:70px;color:#141414;font-size:18px;font-weight:600;letter-spacing:.1em}
+.sel-auto::after{content:"";position:absolute;left:8px;right:8px;top:6px;height:26px;border-radius:3px;background:#0b0b0c;box-shadow:inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,.8)}
+.sel-auto span{top:42px}
+.sel-auto span:nth-child(1){left:12px}.sel-auto span:nth-child(2){right:10px}
+:is(.skin-hifi,.skin-s70) .sel-auto i{left:16px;top:0;width:30px;height:38px;z-index:1;background:linear-gradient(90deg,#4a4a4c,#111 55%,#2c2c2e);box-shadow:0 4px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+body[data-state=busy] .sel-auto i,body[data-state=playing] .sel-auto i{left:130px!important}
+.skin-hifi .arm-hifi{display:inline}
+
+:is(.skin-hifi,.skin-s70) #now .album,:is(.skin-hifi,.skin-s70) #now .clock{color:#c9ab7d}
+:is(.skin-hifi,.skin-s70) #now .clock #tElapsed{color:#f3e6cd}
+:is(.skin-hifi,.skin-s70) #now .kicker,:is(.skin-hifi,.skin-s70) #tracklist h3,:is(.skin-hifi,.skin-s70) #players h3,:is(.skin-hifi,.skin-s70) #factBody h4{color:#ffb347}
+:is(.skin-hifi,.skin-s70) #title{font:600 86px/96px Fraunces,Georgia,serif;height:96px;letter-spacing:-.01em;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+:is(.skin-hifi,.skin-s70) #title.etch{font:500 50px/96px "Share Tech Mono",monospace;letter-spacing:.04em;color:#ffc46b}
+:is(.skin-hifi,.skin-s70) #now .writers{color:#dcc6a0}
+:is(.skin-hifi,.skin-s70) #tlList .bar i{background:#ffb347}
+:is(.skin-hifi,.skin-s70) #tlList li.on{color:#ffd9a0}
+:is(.skin-hifi,.skin-s70) #players{border-top:1px solid rgba(255,200,130,.25)}
+:is(.skin-hifi,.skin-s70) #playerList span{color:#d2b88e}
+:is(.skin-hifi,.skin-s70) #factBody h4 em{color:#f3e6cd}
+:is(.skin-hifi,.skin-s70) #facts p{font:400 31px/1.26 Fraunces,Georgia,serif}
+:is(.skin-hifi,.skin-s70) #facts .src,:is(.skin-hifi,.skin-s70) #facts .cap{color:#c9ab7d}
+
+:is(.skin-hifi,.skin-s70) .rack{border-radius:8px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 1px,transparent 1px 3px),linear-gradient(#dcd9d2,#a6a299);
+  box-shadow:0 20px 50px rgba(0,0,0,.6),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.35)}
+:is(.skin-hifi,.skin-s70) .rack .knobs{left:20px;top:120px}
+:is(.skin-hifi,.skin-s70) .rack .plate2{display:block;left:320px;top:128px;color:#3a3732;font-size:19px;letter-spacing:.3em;text-transform:uppercase;line-height:1.1}
+:is(.skin-hifi,.skin-s70) .rack .plate2 small{display:block;font-size:14px;letter-spacing:.24em;opacity:.7}
+:is(.skin-hifi,.skin-s70) #dial{left:1006px;top:880px;width:500px;height:98px}
+:is(.skin-hifi,.skin-s70) #dial .glass{border-radius:5px;color:#ffc46b;background:linear-gradient(#0d0906,#1c120a);box-shadow:inset 0 0 40px rgba(255,150,40,.22),inset 0 2px 8px #000,0 1px 0 rgba(255,255,255,.6);text-shadow:0 0 10px rgba(255,160,50,.7)}
+:is(.skin-hifi,.skin-s70) #dial .scale{position:absolute;left:24px;right:24px;top:36px;height:14px;background:repeating-linear-gradient(90deg,#ffc46b 0 2px,transparent 2px 11.3px);opacity:.75}
+:is(.skin-hifi,.skin-s70) #dial .needle{display:block;top:28px;height:30px;background:#ff3a1c;box-shadow:0 0 14px 3px rgba(255,60,20,.8)}
+:is(.skin-hifi,.skin-s70) #meters{display:flex;gap:14px;left:1524px;top:880px;width:352px;height:158px;align-items:center}
+:is(.skin-hifi,.skin-s70) .vu{display:block}
+
+/* =====================================================================
+   SEVENTIES 2 (the drawn console): the console seen from 10 degrees off
+   overhead, no lid, honey walnut, thick rails round a floating (sprung) deck with an
+   even shadow gap, a near-square deck with the record bigger in the footprint, small
+   START/STOP/FLIP keys in the front-left corner, a 45 adapter on its holder in the
+   back-left corner, "DS-87 / Stereo Music System" printed above the speed slider, and
+   the brass radio panel turned sideways to replace the silver receiver strip.
+   #deck is one plane tipped back in perspective (no preserve-3d, so the TV composites a
+   single flat layer); the front is a pre-squashed shape drawn in that plane (tan 10deg).
+   Deck units: the turntable keeps the shared 1000-unit frame (platter 430,496, arm pivot
+   860,176); the cabinet reaches out to x -102..1042 and y 14..1085 around it.
+   Colours, type and the meters are the hi-fi's (the :is(.skin-hifi,.skin-s70) rules above).
+   ===================================================================== */
+.c70{display:none}
+.skin-s70 .c70{display:block}
+.skin-s70 #deck{left:871px;top:26px;transform-origin:430px 496px;transform:scale(.55) perspective(var(--persp)) rotateX(var(--tilt));
+  --wood:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='500'><defs><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23a96a3b'/><stop offset='.5' stop-color='%238b5331'/><stop offset='1' stop-color='%23774327'/></linearGradient><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='0.003 0.085' numOctaves='5' seed='11'/><feColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.09 0 0 0 0 0.03 2.6 0 0 0 -0.85'/></filter><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.02 0.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.04 0 0 0 0 0.01 1.4 0 0 0 -0.5'/></filter></defs><rect width='900' height='500' fill='url(%23b)'/><rect width='900' height='500' filter='url(%23w)'/><rect width='900' height='500' filter='url(%23p)'/></svg>");
+  --metal:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='300'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.0015 0.8' numOctaves='3' seed='5'/><feColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.12 0 0 0 0 0.06 1.1 0 0 0 -0.38'/></filter><rect width='600' height='300' filter='url(%23m)'/></svg>");
+  --speckle:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='s'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.08 1 0 0 0 -0.42'/></filter><rect width='300' height='300' filter='url(%23s)'/></svg>");
+  --cloth:repeating-linear-gradient(45deg,rgba(0,0,0,.42) 0 3px,transparent 3px 7px),repeating-linear-gradient(-45deg,rgba(0,0,0,.42) 0 3px,transparent 3px 7px),repeating-linear-gradient(90deg,#c9a868 0 2px,#8f7240 2px 4px),#b3925a}
+/* The textures baked to bitmaps (c70-*.jpg/png): the SVG feTurbulence versions above were re-run whenever
+   the tilted deck repainted, which held the Streamer at 1-8 fps. c70-honey.jpg is c70-wood.jpg's grain
+   recoloured to a honey walnut (mean about 136,93,52; the first console was darker and redder). */
+.skin-s70 #deck{--wood:url(c70-honey.jpg);--metal:url(c70-metal.png);--speckle:url(c70-speckle.png)}
+.skin-s70 #tracklist,.skin-s70 #players{left:1678px;width:212px}
+.skin-s70 .plinth,.skin-s70 .badge,.skin-s70 .armcap{display:none}
+.skin-s70 .arm-s70{display:inline}
+/* cabinet top: four thick walnut rails with a softly bevelled top edge, round a dark well */
+.c70-top{left:-102px;top:14px;width:1144px;height:1008px;border-radius:6px;
+  background:linear-gradient(rgba(255,228,185,.14),rgba(0,0,0,.1)),var(--wood);background-size:auto,900px 500px;
+  box-shadow:inset 0 0 0 2px rgba(30,14,4,.55),inset 0 0 0 9px rgba(255,226,180,.16),inset 0 0 0 11px rgba(40,20,6,.25),0 0 0 2px rgba(20,10,4,.6),0 30px 70px rgba(0,0,0,.7)}
+/* the well between the rails and the floating deck: an even dark gap, lit lip on the rails' inner edge */
+.c70-top::before{content:"";position:absolute;left:70px;top:60px;right:70px;bottom:70px;border-radius:4px;background:linear-gradient(#140d07,#22160d);
+  box-shadow:0 0 0 3px rgba(255,222,170,.28),0 0 0 5px rgba(50,24,8,.6),inset 0 18px 26px rgba(0,0,0,.75),inset 18px 0 22px rgba(0,0,0,.45),inset -12px 0 18px rgba(0,0,0,.4)}
+/* cabinet front, hanging off the front edge: 360 units tall, squashed to tan(tilt) of that */
+.c70-front{left:-102px;top:1022px;width:1144px;height:360px;transform-origin:50% 0;transform:scaleY(tan(var(--tilt)));
+  background:linear-gradient(rgba(255,220,170,.08),rgba(0,0,0,.5)),var(--wood);background-size:auto,100% 100%;
+  box-shadow:inset 0 3px 0 rgba(255,220,170,.25),0 30px 50px rgba(0,0,0,.55)}
+.c70-front>*{position:absolute}
+.c70-drawer{left:16px;right:16px;top:12px;height:80px;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.5),inset 0 3px 0 rgba(255,220,170,.2)}
+.c70-drawer i{position:absolute;left:50%;top:26px;width:260px;height:28px;margin-left:-130px;border-radius:12px;background:linear-gradient(#fbeab0,#a8853a 60%,#6e5420);box-shadow:0 8px 8px rgba(0,0,0,.55)}
+.c70-door{left:16px;top:104px;width:58%;bottom:14px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.5),inset 0 0 0 16px rgba(255,220,170,.06),inset 0 0 0 18px rgba(0,0,0,.4)}
+.c70-grille{right:16px;top:104px;width:37%;bottom:14px;background:var(--cloth);box-shadow:inset 0 0 0 4px #3a2412,inset 0 12px 24px rgba(0,0,0,.5)}
+.c70-grille b{position:absolute;right:28px;bottom:70px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#b08d3c 60%,#5e4718)}
+/* turntable plate: speckled putty, floating 22 units inside the rails (the gap shows on all four sides) */
+.c70-plate{left:-10px;top:96px;width:960px;height:834px;border-radius:12px;background:var(--speckle),linear-gradient(135deg,#dedac9,#c4bfad 60%,#b3ae9b);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 0 rgba(0,0,0,.25),0 6px 0 #8e8a7c,0 12px 18px rgba(0,0,0,.6)}
+/* Start / Stop / Flip: small cream keys on a short brass strip, tucked in the front-left corner,
+   clear of the record (the platter edge is 40+ units away) */
+.skin-s70 .controls{left:6px;top:828px;width:196px;height:94px;padding:9px;gap:6px;border-radius:5px;
+  background:var(--metal),linear-gradient(100deg,#e9d49a,#b6954d 60%,#d9c07e);background-size:100% 100%;
+  box-shadow:inset 0 0 0 2px #6e5626,inset 0 0 0 3px #f6e7b6,0 5px 0 #5a4420,0 8px 12px rgba(0,0,0,.45)}
+.skin-s70 .controls button{position:relative;flex:1;width:auto;height:72px;padding:36px 0 0;flex-direction:column;justify-content:flex-start;gap:0;
+  font-size:15px;font-weight:700;letter-spacing:.02em;color:#3a2a12;border-radius:2px 2px 6px 6px;
+  background:linear-gradient(#fffaea,#e6dcc0 80%,#cfc4a4);box-shadow:0 6px 0 #a79b7c,0 9px 10px rgba(0,0,0,.4)}
+.skin-s70 .controls button.lit{color:#b3260c}
+.skin-s70 .controls i{position:absolute;left:50%;top:12px;width:12px;height:12px;margin-left:-6px;background:#6b5a3a}
+/* the 45 adapter (black, three grooves, raised rim, small centre hole) on its brushed holder ring, back-left corner */
+.skin-s70 .adapter{display:block;left:34px;top:128px;width:122px;height:122px;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,#55534c 0 6%,#050505 6.6% 9%,transparent 9.6%),
+    radial-gradient(circle closest-side,transparent 0 9.6%,#0b0b0c 10% 19%,#3a3a3c 19.6% 21%,transparent 21.6%),
+    radial-gradient(circle closest-side,transparent 0 70%,#38383a 71% 73.5%,#0c0c0d 74.5% 77%,#e4e5e7 78%,#9fa2a6 86%,#f2f2f3 90%,#6d6f72 95%,#3c3d3f 98%,transparent 100%),
+    conic-gradient(from 20deg,#000 0 1.6deg,transparent 1.6deg 120deg,#000 120deg 121.6deg,transparent 121.6deg 240deg,#000 240deg 241.6deg,transparent 241.6deg),
+    radial-gradient(circle closest-side at 42% 36%,#353537,#141415 72%);
+  box-shadow:0 5px 0 #6b6c6e,0 9px 12px rgba(0,0,0,.5)}
+/* DS-87 / Stereo Music System, printed in charcoal straight onto the deck above the speed slider */
+.c70-name{left:716px;top:724px;width:212px;text-align:center;color:#75736d;line-height:1;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.55),0 -1px 0 rgba(0,0,0,.18)}
+.c70-name b{display:block;font:700 31px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.32em;margin-right:-.32em}
+.c70-name i{display:block;margin-top:7px;font:700 24px/1 "Dancing Script","Brush Script MT",cursive;color:#807e78;letter-spacing:.01em}
+/* platter: matte rubber mat, dull grey and black rings; no metal lip round the edge */
+.skin-s70 .rim,.skin-s70 .strobe,.skin-s70 .speed33{display:none}
+.skin-s70 .platter{background:#1b1b1c;box-shadow:0 9px 0 #0b0b0b,0 16px 22px rgba(0,0,0,.55)}
+.skin-s70 .mat{inset:0;background:
+    repeating-radial-gradient(circle closest-side,rgba(255,255,255,.03) 0 1px,transparent 1px 4px),
+    radial-gradient(circle closest-side,#8a8c8e 0 3%,#2a2a2b 3.4% 19%,#77797b 19.4% 21.4%,#1f1f20 21.8% 45%,#6f7173 45.4% 61.6%,#1e1e1f 62% 79.6%,#6b6d6f 80% 92.6%,#1c1c1d 93% 99%,#121213 100%)}
+/* the label photos carry a pale rim on one side: a thin black lip hides it */
+.skin-s70 .label{outline:3px solid #0a0a0a;outline-offset:-3px}
+/* arm: square black pivot plate, black clip rest with a pale pad (the arm itself is .arm-s70 in index.html) */
+.skin-s70 .armbase{left:812px;top:128px;width:96px;height:96px;border-radius:7px;background:linear-gradient(135deg,#2e2e30,#0d0d0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 0 #000,0 10px 14px rgba(0,0,0,.5)}
+.skin-s70 .armrest{left:836px;top:563px;width:46px;height:26px;border-radius:3px;background:linear-gradient(90deg,#161617 0 26%,#e4dcc4 26% 74%,#161617 74%);box-shadow:0 7px 0 #0a0a0a,0 10px 12px rgba(0,0,0,.5)}
+/* 33 / 45 / 78 slider on a brushed plate, bottom right */
+.skin-s70 .sel-speed{display:block;left:742px;top:812px;width:176px;height:76px;color:#2b2b2b;font-size:19px;font-weight:700;letter-spacing:.06em;border-radius:4px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 1px,transparent 1px 3px),linear-gradient(#d7d9dc,#a9acb0);
+  box-shadow:inset 0 1px 0 #fff,0 5px 0 #6d6f72,0 8px 10px rgba(0,0,0,.45)}
+/* ---- the brass radio panel, turned sideways, in place of the silver receiver strip ---- */
+.skin-s70 .rack{top:858px;height:208px;border-radius:5px;
+  background:var(--metal70),linear-gradient(100deg,#e9d49a,#b6954d 60%,#d9c07e);background-size:100% 100%;
+  box-shadow:inset 0 0 0 3px #6e5626,inset 0 0 0 5px #f6e7b6,inset 0 0 0 7px #6e5626,0 6px 0 #5a4420,0 18px 40px rgba(0,0,0,.6)}
+.skin-s70{--metal70:url(c70-metal.png)}
+.skin-s70 .rack .knobs,.skin-s70 .rack .plate2{display:none}
+.skin-s70 .rack .c70-knobrow{display:flex;left:20px;top:110px;width:500px;justify-content:space-between}
+.c70-knobrow>div{display:flex;flex-direction:column;align-items:center;width:92px}
+.c70-knobrow i{position:relative;width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle closest-side,#f7f0dc 0 52%,#cbbf9f 54%,#f3ead2 60%,transparent 61%),repeating-conic-gradient(#fbf6e6 0 5deg,#9d9274 5deg 10deg);
+  box-shadow:0 0 0 3px #c8a24a,0 0 0 4px #5e4718,0 5px 0 3px #6e5626,0 8px 9px 3px rgba(0,0,0,.45)}
+.c70-knobrow i::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:15px;margin-left:-1.5px;background:#3a2a12;border-radius:2px}
+.c70-knobrow div:nth-child(2) i{transform:rotate(-40deg)}.c70-knobrow div:nth-child(3) i{transform:rotate(55deg)}.c70-knobrow div:nth-child(4) i{transform:none}.c70-knobrow div:nth-child(5) i{transform:rotate(120deg)}
+.c70-knobrow span{margin-top:13px;font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#4a3814}
+/* the side rule: a long cream window, red needle, a mark where each song starts */
+.skin-s70 #dial{left:1010px;top:872px;width:500px;height:88px}
+.skin-s70 #dial .glass{border-radius:4px;color:#3a2a12;text-shadow:none;background:linear-gradient(#efe2bb,#f9f0d2 45%,#e0cf9d);
+  box-shadow:inset 0 0 0 3px #2c2110,inset 0 4px 14px rgba(0,0,0,.4);transition:background .6s,box-shadow .6s}
+body[data-state=playing].skin-s70 #dial .glass{background:linear-gradient(#ffe3a0,#fff3c9 45%,#ffd98a);box-shadow:inset 0 0 0 3px #2c2110,inset 0 4px 14px rgba(0,0,0,.3),0 0 26px rgba(255,180,70,.5)}
+.skin-s70 #dial .side{left:auto;right:18px;top:7px;font-size:14px;font-weight:700;color:#4a3814}
+.skin-s70 #dial .scale{position:absolute;left:24px;right:24px;top:32px;height:14px;background:repeating-linear-gradient(90deg,#3a2a12 0 2px,transparent 2px 11.3px);opacity:.7}
+.skin-s70 #dial .st{border-left-color:#3a2a12}
+.skin-s70 #dial .st i{font:700 21px/1 Georgia,serif}
+.skin-s70 #dial .needle{display:block;top:22px;height:44px;background:#d3240f;box-shadow:0 0 8px rgba(255,60,20,.7)}
+.skin-s70 #meters{left:1532px;top:868px;width:340px;height:180px}
+.skin-s70 .vu{box-shadow:inset 0 2px 4px #000,0 0 0 3px #6e5626,0 0 0 4px #f6e7b6}
+
+/* =====================================================================
+   DECK 2 · 1980s MUSIC SYSTEM  (walnut-veneer cabinet, black crinkle
+   deck plate, white-ring mat, slide selectors, silver receiver front)
+   ===================================================================== */
+:is(.skin-sys,.skin-s80){--sheen:rgba(255,255,255,.17);--sheen2:rgba(255,240,220,.09);--scrim:rgba(20,16,13,.92);--scrim2:#14100d}
+:is(.skin-sys,.skin-s80) #stage{color:#efe9dc;font-family:"Josefin Sans","Gill Sans",sans-serif;
+  background:radial-gradient(1100px 800px at 75% 45%,#3a3029,#17130f 75%)}
+.skin-sys .plinth{border-radius:8px;background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 8px),
+    repeating-linear-gradient(1deg,rgba(255,190,130,.09) 0 1px,transparent 1px 23px),
+    linear-gradient(90deg,#6b3f1f,#84512a 40%,#623919);
+  box-shadow:0 30px 70px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,220,170,.22),inset 0 -3px 0 rgba(0,0,0,.45)}
+.skin-sys .plate{inset:22px;border-radius:6px;background:
+    radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px) 0 0/5px 5px,
+    radial-gradient(rgba(0,0,0,.55) 1px,transparent 1.4px) 2px 3px/7px 7px,
+    linear-gradient(150deg,#232324,#111112);
+  box-shadow:inset 0 0 0 2px #a9acb0,inset 0 0 0 4px #0a0a0a,inset 0 0 50px rgba(0,0,0,.6)}
+.skin-sys .platter{background:radial-gradient(circle closest-side,#0e0e0e 0 92.5%,#4a4a4a 94%,#0a0a0a 96.5%,#333 99%,#111 100%);box-shadow:0 8px 18px rgba(0,0,0,.65)}
+.skin-sys .rim{display:none}
+.skin-sys .mat{background:
+    radial-gradient(circle closest-side,#0b0b0b 0 7%,#e9e6dd 7.4% 19%,transparent 19.4% 70%,#e9e6dd 70.4% 80%,transparent 80.4%),
+    repeating-radial-gradient(circle,#1b1b1c 0 11px,#242425 11px 13px)}
+.skin-sys .spindle{left:418px;top:484px;width:24px;height:24px;box-shadow:0 0 0 4px #b08d4a,7px 10px 7px rgba(0,0,0,.65)}
+.skin-sys .armbase{border-radius:12px;background:linear-gradient(145deg,#3a3a3b,#151515);box-shadow:0 6px 12px rgba(0,0,0,.7),inset 0 0 0 2px #5a5a5b,inset 0 0 0 5px #0a0a0a}
+.skin-sys .armcap{background:radial-gradient(circle at 35% 30%,#fff,#b4b4b4 55%,#555);box-shadow:0 3px 6px rgba(0,0,0,.6)}
+.skin-sys .armrest{border-radius:8px;background:linear-gradient(#2c2c2d,#0a0a0a);box-shadow:inset 0 0 0 2px #3c3c3d,0 3px 5px rgba(0,0,0,.6)}
+.skin-sys .strobe,.skin-sys .speed33{display:none}
+.skin-sys .arm-sys{display:inline}
+.skin-sys .controls{top:896px}
+.skin-sys .controls button{width:140px;height:58px;font-size:22px;font-weight:600;color:#f1efe9;border-radius:4px;background:linear-gradient(#2c2c2d,#0b0b0b);box-shadow:inset 0 0 0 2px #dcdad3,0 4px 0 #000,0 8px 12px rgba(0,0,0,.5)}
+.skin-sys .controls i{background:#3a2a20;width:10px;height:10px}
+.skin-sys .controls button.lit i{background:#ff8a3c;box-shadow:0 0 12px 3px #ff7a1a}
+.skin-sys .badge{color:#e9e6dd;top:900px;right:44px}
+.skin-sys .badge b{font-size:26px}
+.skin-sys .badge .b-sys{display:block;font-size:15px}
+.skin-sys .sel{display:block;color:#f1efe9;font-size:21px;font-weight:600;letter-spacing:.06em;border-radius:3px;box-shadow:inset 0 0 0 2px #dcdad3}
+.sel span{position:absolute}
+.sel i{position:absolute;border-radius:3px;background:linear-gradient(#f4f4f4,#8d8f92);box-shadow:0 3px 5px #000,inset 0 0 0 1px rgba(0,0,0,.35);transition:.6s}
+.sel-speed{left:528px;top:890px;width:176px;height:70px}
+.sel-speed span{top:9px;width:40px;text-align:center}
+.sel-speed span:nth-child(1){left:14px}.sel-speed span:nth-child(2){left:68px}.sel-speed span:nth-child(3){left:122px}
+.sel-speed::after{content:"";position:absolute;left:14px;right:14px;top:40px;height:14px;border-radius:2px;background:#050505;box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.15)}
+.sel-speed i{left:18px;top:36px;width:32px;height:22px;z-index:1}
+.sel-mode{left:870px;top:690px;width:98px;height:196px}
+.sel-mode span{left:10px;font-size:16px}
+.sel-mode span:nth-child(1){top:22px}.sel-mode span:nth-child(2){top:86px}.sel-mode span:nth-child(3){top:150px}
+.sel-mode::after{content:"";position:absolute;right:12px;top:14px;bottom:14px;width:14px;border-radius:2px;background:#050505;box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.15)}
+.sel-mode i{right:8px;top:18px;width:22px;height:30px;z-index:1}
+body[data-state=busy] .sel-mode i{top:82px}
+body[data-state=playing] .sel-mode i{top:146px}
+.sel-size{left:918px;top:262px;width:44px;height:108px}
+.sel-size span{left:0;right:0;text-align:center;font-size:18px}
+.sel-size span:nth-child(1){top:10px;color:#ff8a3c}.sel-size span:nth-child(2){top:43px}.sel-size span:nth-child(3){top:76px}
+
+:is(.skin-sys,.skin-s80) #now .album,:is(.skin-sys,.skin-s80) #now .clock{color:#b9ad98}
+:is(.skin-sys,.skin-s80) #now .album{font-size:21px;letter-spacing:.04em}
+:is(.skin-sys,.skin-s80) #now .clock #tElapsed{color:#efe9dc}
+:is(.skin-sys,.skin-s80) #now .kicker,:is(.skin-sys,.skin-s80) #tracklist h3,:is(.skin-sys,.skin-s80) #players h3,:is(.skin-sys,.skin-s80) #factBody h4{color:#ff8a3c}
+:is(.skin-sys,.skin-s80) #title{font:600 76px/96px "Josefin Sans",sans-serif;height:96px;padding-top:6px;letter-spacing:-.01em}
+:is(.skin-sys,.skin-s80) #title.etch{font:500 48px/96px "Share Tech Mono",monospace;color:#ffb37a}
+:is(.skin-sys,.skin-s80) #now .writers{color:#cfc5b3;font-size:22px}
+:is(.skin-sys,.skin-s80) #tlList li{font-size:19px}
+:is(.skin-sys,.skin-s80) #tlList .bar i{background:#ff8a3c}
+/* Eighties accent is the aqua of its display, not the orange it once shared with the old system deck (2026-12-12) */
+.skin-s80 #now .kicker,.skin-s80 #tracklist h3,.skin-s80 #players h3,.skin-s80 #factBody h4{color:var(--acc)}
+.skin-s80 #title.etch{color:#a8f3ea}
+.skin-s80 #tlList .bar i{background:var(--acc)}
+:is(.skin-sys,.skin-s80) #players{border-top:1px solid rgba(255,255,255,.18)}
+:is(.skin-sys,.skin-s80) #playerList b{font-size:20px}
+:is(.skin-sys,.skin-s80) #playerList span{color:#b9ad98;font-size:17px}
+:is(.skin-sys,.skin-s80) #factBody h4 em{color:#efe9dc}
+:is(.skin-sys,.skin-s80) #facts p{font-size:29px;line-height:1.3}
+:is(.skin-sys,.skin-s80) #facts .src,:is(.skin-sys,.skin-s80) #facts .cap{color:#b9ad98}
+
+.skin-sys .rack{border-radius:4px;
+  background:linear-gradient(#0c0c0c 0 8px,#f4f4f4 8px 10px,transparent 10px),repeating-linear-gradient(0deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(#cfd1d3,#9a9da1);
+  box-shadow:0 20px 50px rgba(0,0,0,.65),inset 0 -2px 0 rgba(0,0,0,.4),0 0 0 6px #6b3f1f}
+.skin-sys .rack .plate2{display:block;left:18px;top:118px;width:172px;padding:8px 10px 6px;background:#101010;color:#e6e6e6;font-size:16px;white-space:nowrap;font-weight:600;letter-spacing:.24em;text-transform:uppercase;border-radius:2px;box-shadow:0 1px 0 rgba(255,255,255,.5)}
+.skin-sys .rack .plate2 small{display:block;font-size:9.5px;letter-spacing:.12em;font-weight:400;opacity:.75;margin-top:2px}
+.skin-sys .rack .knobs{left:206px;top:118px;gap:13px}
+.skin-sys .rack .knobs i{width:44px;height:44px;box-shadow:0 4px 8px rgba(0,0,0,.45),0 0 0 3px #1c1c1c,inset 0 0 0 4px rgba(255,255,255,.35)}
+.skin-sys .rack .knobs b{display:block;width:40px;height:10px;margin-left:6px;border-radius:2px;background:#111;position:relative;box-shadow:inset 0 1px 2px #000}
+.skin-sys .rack .knobs b::after{content:"";position:absolute;left:20px;top:-9px;width:12px;height:28px;border-radius:2px;background:linear-gradient(90deg,#eee,#999)}
+.skin-sys .rack .tune{display:block;left:806px;top:66px;width:80px;height:80px;border-radius:50%;background:repeating-conic-gradient(#d9d9d9 0 3deg,#8a8a8a 3deg 6deg);box-shadow:0 6px 12px rgba(0,0,0,.5),inset 0 0 0 9px #c4c6c9,inset 0 0 0 11px #777,inset 0 0 22px rgba(0,0,0,.35)}
+.skin-sys #dial{left:1006px;top:888px;width:470px;height:86px}
+.skin-sys #dial .glass{border-radius:3px;color:#dfe8d8;background:linear-gradient(#141516,#08090a);box-shadow:inset 0 0 26px rgba(190,255,200,.08),inset 0 2px 8px #000,0 1px 0 rgba(255,255,255,.7)}
+.skin-sys #dial .side{font-size:14px;color:#ff8a3c}
+.skin-sys #dial .scale{position:absolute;left:24px;right:24px;top:32px;height:12px;background:repeating-linear-gradient(90deg,#dfe8d8 0 1.5px,transparent 1.5px 8.44px);opacity:.7}
+.skin-sys #dial .st i{font-size:19px}
+.skin-sys #dial .needle{display:block;top:28px;bottom:6px;background:#ff6a1c;box-shadow:0 0 12px 2px rgba(255,110,30,.8)}
+.skin-sys #meters{display:block;left:1492px;top:888px;width:296px;height:150px}
+.skin-sys .spectrum{display:flex;border-radius:3px;background:#07080a;box-shadow:inset 0 2px 8px #000,0 1px 0 rgba(255,255,255,.7)}
+.skin-sys .spectrum i{background:linear-gradient(to top,#19e36a 0 58%,#ffd23f 58% 82%,#ff3b2f 82%);-webkit-mask:repeating-linear-gradient(to top,#000 0 7px,transparent 7px 10px);mask:repeating-linear-gradient(to top,#000 0 7px,transparent 7px 10px);filter:drop-shadow(0 0 4px rgba(40,255,120,.5))}
+
+/* =====================================================================
+   DECK 3 · 2000s DIRECT DRIVE  (matte black, strobe-dot platter,
+   S-arm, pitch fader, target light: the one that plays anything)
+   ===================================================================== */
+:is(.skin-mod,.skin-smod){--sheen:rgba(255,255,255,.16);--sheen2:rgba(160,200,255,.1);--scrim:rgba(12,13,15,.92);--scrim2:#0c0d0f}
+:is(.skin-mod,.skin-smod) #stage{color:#eceef0;font-family:Inter,"Helvetica Neue",Arial,sans-serif;
+  background:radial-gradient(1100px 800px at 75% 45%,#1f2226,#0b0c0e 75%)}
+.skin-mod .feetX{display:block;inset:-16px;background:
+  radial-gradient(circle at 46px 46px,#050505 0 44px,transparent 45px),radial-gradient(circle at calc(100% - 46px) 46px,#050505 0 44px,transparent 45px),
+  radial-gradient(circle at 46px calc(100% - 46px),#050505 0 44px,transparent 45px),radial-gradient(circle at calc(100% - 46px) calc(100% - 46px),#050505 0 44px,transparent 45px)}
+.skin-mod .plinth{border-radius:18px;background:
+    radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.3px) 0 0/4px 4px,
+    linear-gradient(145deg,#2b2c2f,#17181a 60%,#1e1f22);
+  box-shadow:0 30px 70px rgba(0,0,0,.8),inset 0 2px 0 rgba(255,255,255,.14),inset 0 -4px 0 rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06)}
+.skin-mod .plate{display:none}
+.skin-mod .platter{left:56px;top:122px;width:748px;height:748px;background:
+    conic-gradient(from 30deg,rgba(255,255,255,.28),transparent 12%,transparent 40%,rgba(255,255,255,.2) 52%,transparent 64%,transparent 88%,rgba(255,255,255,.28)),
+    radial-gradient(circle closest-side,#161616 0 86%,#7d8084 86.4%,#d4d6d9 88%,#8f9296 92.5%,#55585c 93.4%,#55585c 98.8%,#e6e7e9 99.3%,#6b6e72 100%);
+  box-shadow:0 10px 22px rgba(0,0,0,.7)}
+.skin-mod .rim{background:repeating-conic-gradient(#f4f4f4 0 .8deg,#2b2c2e .8deg 1.8deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 93.9%,#000 94.1% 95.5%,transparent 95.7% 96.7%,#000 96.9% 98.3%,transparent 98.5%);mask:radial-gradient(circle closest-side,transparent 0 93.9%,#000 94.1% 95.5%,transparent 95.7% 96.7%,#000 96.9% 98.3%,transparent 98.5%)}
+.skin-mod .mat{inset:54px;background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.3px) 0 0/4px 4px,radial-gradient(circle,#242526,#131314)}
+.skin-mod .matlogo{display:block}
+.matlogo text{font:500 25px Inter,Arial,sans-serif;letter-spacing:.3em;fill:#a9acb0}
+.skin-mod .armbase{background:radial-gradient(circle,#0d0d0e 0 34%,#d9dbde 36%,#8f9296 52%,#17181a 55%,#232426 100%);box-shadow:0 6px 12px rgba(0,0,0,.7),inset 0 0 0 2px #3a3c3f}
+.skin-mod .armcap{background:radial-gradient(circle at 35% 30%,#5a5c60,#111 60%)}
+.skin-mod .armrest{border-radius:8px;background:linear-gradient(#0a0a0b,#232426);box-shadow:inset 0 0 0 3px #3a3c3f,0 3px 5px rgba(0,0,0,.6)}
+.skin-mod .arm-mod{display:inline}
+.skin-mod .strobe{left:16px;top:478px;width:34px;height:40px;border-radius:10px 4px 4px 10px;background:linear-gradient(90deg,#1b1c1e 0 45%,#ff2a1f 60%,#ffb3ad);box-shadow:8px 0 26px 4px rgba(255,40,30,.6)}
+.skin-mod .target{display:block;left:724px;top:800px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff,#4aa8ff 45%,#0a2a66);box-shadow:0 0 26px 8px rgba(70,160,255,.6),0 0 0 5px #17181a,0 0 0 6px #44474b}
+.skin-mod .adapter{display:block;left:50px;top:44px;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,#0c0c0d 0 30%,#c9ccd0 32%,#7d8084 58%,#e6e7e9 62%,#55585c 66%,#0c0c0d 68%);box-shadow:0 3px 6px rgba(0,0,0,.6)}
+.skin-mod .askate{display:block;left:916px;top:246px;width:52px;height:52px;border-radius:50%;background:repeating-conic-gradient(#3a3c3f 0 6deg,#0d0d0e 6deg 12deg);box-shadow:inset 0 0 0 9px #17181a,inset 0 0 0 10px #55585c,0 3px 6px rgba(0,0,0,.6)}
+.skin-mod .cuelever{display:block;left:918px;top:330px;width:46px;height:92px;border-radius:8px;background:linear-gradient(#232426,#0d0d0e);box-shadow:inset 0 0 0 1px #44474b}
+.skin-mod .cuelever::after{content:"";position:absolute;left:17px;top:10px;width:12px;height:52px;border-radius:6px;background:linear-gradient(90deg,#e6e7e9,#8f9296)}
+.skin-mod .pitch{display:block;left:880px;top:556px;width:78px;height:316px;border-radius:6px;box-shadow:inset 0 0 0 1px #3a3c3f;background:
+  repeating-linear-gradient(0deg,#c9ccd0 0 2px,transparent 2px 22px) 8px 20px/16px 278px no-repeat,
+  repeating-linear-gradient(0deg,#c9ccd0 0 2px,transparent 2px 22px) 54px 20px/16px 278px no-repeat}
+.skin-mod .pitch i{position:absolute;left:35px;top:16px;bottom:16px;width:8px;border-radius:4px;background:#050506;box-shadow:inset 0 1px 3px #000}
+.skin-mod .pitch b{position:absolute;left:21px;top:138px;width:36px;height:44px;border-radius:4px;background:linear-gradient(#4a4d52,#111 48%,#e6e7e9 48% 52%,#111 52%,#2a2b2d);box-shadow:0 4px 8px rgba(0,0,0,.7)}
+.skin-mod .controls{left:54px;top:906px;gap:14px}
+.skin-mod .controls button{height:58px;font-size:20px;font-weight:500;letter-spacing:.12em;color:#eceef0;border-radius:8px;background:linear-gradient(#3c3e42,#1a1b1d);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px #4a4d52,0 4px 0 #050505,0 8px 12px rgba(0,0,0,.5)}
+.skin-mod .controls i{background:#2a2b2d}
+.skin-mod .controls button.lit i{background:#35c46a;box-shadow:0 0 12px 3px #35c46a}
+.skin-mod .badge{color:#c9ccd0;right:auto;left:566px;top:908px;text-align:left}
+.skin-mod .badge b{font-size:24px;letter-spacing:.16em;font-weight:500}
+.skin-mod .badge .b-mod{display:block;font-size:14px;letter-spacing:.14em}
+.skin-mod .speed33{left:566px;top:868px;top:auto;display:none}
+
+:is(.skin-mod,.skin-smod) #now .album,:is(.skin-mod,.skin-smod) #now .clock{color:#9a9ea5}
+:is(.skin-mod,.skin-smod) #now .album{font-size:20px}
+:is(.skin-mod,.skin-smod) #now .clock{font-size:20px}
+:is(.skin-mod,.skin-smod) #now .clock #tElapsed{color:#eceef0}
+:is(.skin-mod,.skin-smod) #now .kicker,:is(.skin-mod,.skin-smod) #tracklist h3,:is(.skin-mod,.skin-smod) #players h3,:is(.skin-mod,.skin-smod) #factBody h4{color:#35c46a;font-size:17px;font-weight:500}
+:is(.skin-mod,.skin-smod) #title{font:700 74px/96px Inter,Arial,sans-serif;height:96px;letter-spacing:-.03em}
+:is(.skin-mod,.skin-smod) #title.etch{font:500 46px/96px "Share Tech Mono",monospace;letter-spacing:0;color:#9be8b8}
+:is(.skin-mod,.skin-smod) #now .writers{color:#b9bdc4;font-size:21px}
+:is(.skin-mod,.skin-smod) #tlList li{font-size:17.5px}
+:is(.skin-mod,.skin-smod) #tlList .bar i{background:#35c46a}
+:is(.skin-mod,.skin-smod) #players{border-top:1px solid rgba(255,255,255,.14)}
+:is(.skin-mod,.skin-smod) #playerList b{font-size:18.5px}
+:is(.skin-mod,.skin-smod) #playerList span{color:#9a9ea5;font-size:15.5px}
+:is(.skin-mod,.skin-smod) #factBody h4 em{color:#eceef0}
+:is(.skin-mod,.skin-smod) #facts p{font-size:26px;line-height:1.36}
+:is(.skin-mod,.skin-smod) #facts .src,:is(.skin-mod,.skin-smod) #facts .cap{color:#9a9ea5;font-size:15px}
+
+.skin-mod .rack{border-radius:12px;background:linear-gradient(#17181a,#0d0e10);box-shadow:inset 0 0 0 1px #2c2e32,inset 0 1px 0 rgba(255,255,255,.1),0 20px 50px rgba(0,0,0,.6)}
+.skin-mod .rack .knobs{display:none}
+.skin-mod #dial{left:1010px;top:886px;width:540px;height:146px}
+.skin-mod #dial .side{font-size:14px;color:#35c46a;top:18px;left:24px}
+.skin-mod #dial .scale{position:absolute;left:24px;right:24px;top:70px;height:4px;border-radius:2px;background:#2c2e32}
+.skin-mod #dial .fill{display:block;top:70px;height:4px;border-radius:2px;background:#35c46a;box-shadow:0 0 12px rgba(53,196,106,.7)}
+.skin-mod #dial .needle{display:block;top:61px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(53,196,106,.35),0 2px 6px #000}
+.skin-mod #dial .st{bottom:20px;border-left:0;padding-left:0}
+.skin-mod #dial .st::before{content:"";position:absolute;left:-2px;top:-27px;width:4px;height:14px;background:#55585c}
+.skin-mod #dial .st i{font-size:17px;margin-left:-4px}
+.skin-mod #meters{display:block;left:1570px;top:886px;width:300px;height:146px}
+.skin-mod .spectrum{display:flex;gap:6px;padding:22px 10px 20px}
+.skin-mod .spectrum i{border-radius:3px 3px 0 0;background:linear-gradient(to top,#35c46a,#d8ffe6)}
+
+/* =====================================================================
+   EIGHTIES + MODERN
+   Both follow the Seventies pattern: tilted deck, record the same size, and the deck's control
+   strip moved into the panel under it. The decks, arms and racks are
+   pictures built by Gemini. .dkimg is the cut-out deck scaled so its spindle sits on 430,496 and the
+   record covers its mat; .armimg is the arm picture turned so its stylus lies on the arm's axis at
+   GEOM[skin].L (app.js). The racks are flat panels with empty windows that hold the
+   live #dial and #meters. Colours and type are the classic decks' (the :is() rules above).
+   ===================================================================== */
+.dkimg,.armimg,.overarm,.r80keys,.dkprint,.pivring{display:none}
+/* The decks are pictures at their own proportions (no stretched rows),
+   so the record covers as much of the deck as a real LP would; each deck is placed so its footprint matches
+   the Seventies cabinet (about 640 x 540 on the stage, centred on 1323,551). */
+:is(.skin-s80,.skin-smod) .dkimg{display:block;background:center/100% 100% no-repeat;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 26px 60px rgba(0,0,0,.7),0 6px 14px rgba(0,0,0,.45)}
+:is(.skin-s80,.skin-smod) #deck{left:828.4px;top:28.2px;transform-origin:430px 496px;transform:scale(.593) perspective(var(--persp)) rotateX(var(--tilt))}
+.skin-smod #deck{left:821.9px;top:43.5px}
+:is(.skin-s80,.skin-smod) #tracklist,:is(.skin-s80,.skin-smod) #players{left:1678px;width:212px}
+:is(.skin-s80,.skin-smod) :is(.plinth,.platter,.badge,.armbase,.armcap,.armrest,.strobe,.speed33,.sel,.adapter,.askate,.cuelever,.pitch,.target,.feet){display:none!important}
+:is(.skin-s80,.skin-smod) .label{outline:3px solid #0a0a0a;outline-offset:-3px}
+:is(.skin-s80,.skin-smod) .armimg{display:block;position:absolute;max-width:none;transform-origin:var(--ox) var(--oy);transition:transform .4s,filter .4s;filter:drop-shadow(4px 7px 4px rgba(0,0,0,.45))}
+:is(.skin-s80,.skin-smod) .arm.lifted .armimg{transform:scale(1.03);filter:drop-shadow(18px 26px 11px rgba(0,0,0,.38))}
+/* the front face, full width and square to the deck like the Seventies cabinet front: 300 units tall,
+   squashed to the share the tilt shows */
+:is(.skin-s80,.skin-smod) .dkimg::after{content:"";position:absolute;left:0;right:0;top:100%;height:300px;transform-origin:50% 0;transform:scaleY(tan(var(--tilt)))}
+:is(.skin-s80,.skin-smod) .rack{top:850px;height:216px;border-radius:0;background:center/100% 100% no-repeat;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+:is(.skin-s80,.skin-smod) .rack :is(.knobs,.plate2,.tune,.c70-knobrow){display:none}
+/* the print on the deck, bottom right (small print, reading DS-87) */
+:is(.skin-s80,.skin-smod) .dkprint{display:block;white-space:nowrap;line-height:1;font-family:Inter,"Helvetica Neue",Arial,sans-serif}
+.dkprint b,.dkprint span,.dkprint i{display:block;font-style:normal}
+.skin-s80 .dkprint .pmod,.skin-smod .dkprint .p80{display:none}
+
+/* ---- Eighties: brushed silver direct drive, the 80s strip below with the 8-track ---- */
+.skin-s80 .dkimg{left:1.2px;top:96px;width:1077.1px;height:853.5px;border-radius:8px;background-image:url(s80-deck.webp)}
+/* the front face: a hair of bright chamfer, then a face clearly darker than the lit top (it faces the
+   camera, away from the light), darkening to the foot, with the sides falling off; a pale face the
+   same tone as the top read as a flat bar, not as depth */
+.skin-s80 .dkimg::after{border-radius:0 0 8px 8px;
+  background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.06) 25%,rgba(255,255,255,.06) 75%,rgba(0,0,0,.3)),
+    linear-gradient(#f6f8fa 0 5%,#4a4d51 11%,#64676b 24%,#55585c 60%,#36383b 88%,#1d1e20);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.4),0 30px 26px -6px rgba(0,0,0,.6)}
+/* the small lines sit where the deck picture has them (x 712..1007, y 835..874 in deck units), clear of the platter */
+.skin-s80 .dkprint{right:-6.6px;top:792px;width:400px;text-align:right;color:#2b2c2e;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.skin-s80 .dkprint b{font-size:30px;font-weight:700;letter-spacing:.2em;margin-right:-.2em}
+.skin-s80 .dkprint span{margin-top:12px;font-size:12.5px;font-weight:600;letter-spacing:.03em}
+.skin-s80 .dkprint i{margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.05em;color:#3c3d40}
+.skin-s80 .arm{left:894.3px;top:306.6px}
+.skin-s80 .armimg{content:url(s80-arm.webp);left:-182.8px;top:-77.8px;width:710px;height:170px;--ox:182.8px;--oy:77.8px}
+.skin-s80 .controls{display:none}
+.skin-s80 .rack{background-image:url(s80-rack.webp)}
+.skin-s80 .r80keys{display:block;inset:0}
+.r80keys>*{position:absolute}
+/* the panel keeps its own proportions (it used to be stretched to 900 x 216); the display windows took the width */
+#rkStart{left:739.1px;top:158px;width:83.9px;height:35px;border-radius:3px}
+#rkFlip{left:833.4px;top:171px;width:32.9px;height:17px;border-radius:2px}
+#rkStart.lit{box-shadow:0 0 0 2px rgba(255,80,40,.55),0 0 14px rgba(255,70,30,.45)}
+.r80keys button:active{background:rgba(0,0,0,.12)}
+/* PROGRAM lamps 1-4 on the 8-track follow the side being played */
+.r80keys i{top:40px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a4a22,#2c1d0c);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.r80keys i:nth-of-type(1){left:561.3px}.r80keys i:nth-of-type(2){left:577.3px}.r80keys i:nth-of-type(3){left:593.3px}.r80keys i:nth-of-type(4){left:609.3px}
+body[data-side=A] .r80keys i:nth-of-type(1),body[data-side=B] .r80keys i:nth-of-type(2),body[data-side=C] .r80keys i:nth-of-type(3),body[data-side=D] .r80keys i:nth-of-type(4){background:radial-gradient(circle at 40% 35%,#fff2b0,#ffb52e 55%,#c86a00);box-shadow:0 0 8px 2px rgba(255,170,40,.7)}
+/* the side rule as a cyan fluorescent readout in the upper window */
+.skin-s80 #dial{left:1030.7px;top:884px;width:500.3px;height:62px}
+.skin-s80 #dial .glass{border-radius:3px;color:#62f2e4;background:radial-gradient(120% 140% at 50% 50%,#071214,#020506);box-shadow:inset 0 0 18px rgba(0,0,0,.9);text-shadow:0 0 8px rgba(70,240,225,.75);font-family:"Share Tech Mono",monospace}
+.skin-s80 #dial .side{left:14px;top:6px;font-size:15px;letter-spacing:.24em;color:#62f2e4}
+.skin-s80 #dial .scale{position:absolute;left:24px;right:24px;top:30px;height:6px;background:repeating-linear-gradient(90deg,rgba(98,242,228,.28) 0 6px,transparent 6px 9px)}
+.skin-s80 #dial .stations{top:4px}
+.skin-s80 #dial .st{bottom:4px;border-left:1px solid rgba(98,242,228,.5);padding-left:5px}
+.skin-s80 #dial .st i{font-size:15px}
+.skin-s80 #dial .needle{display:block;top:27px;width:12px;height:12px;margin-left:-6px;background:#7ff7ec;box-shadow:0 0 10px 2px rgba(80,240,225,.8)}
+/* the graphic equaliser / spectrum analyser in the lower window */
+.skin-s80 #meters{display:block;left:1176.9px;top:992px;width:352.3px;height:58px}
+.skin-s80 .spectrum{display:flex;gap:2px;padding:4px 6px;border-radius:2px;background:#030405}
+.skin-s80 .spectrum i{background:linear-gradient(to top,#2fd3ea 0 24%,#33e07c 24% 52%,#f2e24a 52% 70%,#ff9b2e 70% 85%,#ff3b2f 85%);
+  -webkit-mask:repeating-linear-gradient(to top,#000 0 3px,transparent 3px 5px);mask:repeating-linear-gradient(to top,#000 0 3px,transparent 3px 5px)}
+
+/* ---- Modern: brushed black direct drive over a high-end receiver front ---- */
+.skin-smod .dkimg{left:9.2px;top:84.2px;width:1083px;height:825.5px;border-radius:11px;background-image:url(smod-deck.webp)}
+.skin-smod .dkimg::after{border-radius:0 0 11px 11px;background:linear-gradient(#55585d 0 3%,#26282b 7%,#141517 55%,#08090a);box-shadow:inset 0 -3px 0 rgba(0,0,0,.6)}
+.skin-smod .dkprint{left:640px;top:833px;width:420px;text-align:right;color:#c9ccd0;text-shadow:0 -1px 0 rgba(0,0,0,.7)}
+.skin-smod .dkprint b{font-size:30px;font-weight:700;letter-spacing:.24em;margin-right:-.24em;color:#e4e6e9}
+.skin-smod .dkprint span{margin-top:9px;font-size:13px;font-weight:500;letter-spacing:.16em}
+.skin-smod .dkprint i{margin-top:6px;font-size:13px;font-weight:500;letter-spacing:.16em}
+.skin-smod .arm{left:906.8px;top:300px}
+/* a little machined detail under the arm's pivot, a stepped gunmetal bearing collar with a
+   white index scale round it (the arm picture sits on top of it and turns; this stays put) */
+.skin-smod .pivring{display:block;left:840.8px;top:234px;width:132px;height:132px;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,#1b1c1e 0 30%,#5d6066 31%,#2a2c2f 36%,#8a8e94 37.5%,#3b3e42 44%,#17181a 47%,transparent 48%),
+    radial-gradient(circle closest-side,transparent 0 52%,#2c2e31 53%,#4a4d52 60%,#232528 66%,transparent 67%),
+    repeating-conic-gradient(rgba(255,255,255,.85) 0 1.1deg,transparent 1.1deg 12deg);
+  -webkit-mask:radial-gradient(circle closest-side,#000 0 67%,transparent 68% 84%,#000 85% 96%,transparent 97%);mask:radial-gradient(circle closest-side,#000 0 67%,transparent 68% 84%,#000 85% 96%,transparent 97%);
+  filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.skin-smod .armimg{content:url(smod-arm.webp);left:-165.2px;top:-93px;width:703px;height:176px;--ox:165.2px;--oy:93px}
+/* the picture's own START/STOP, 33 and 45 keys; Start/Stop is one key here, and FLIP is added beside 45 */
+.skin-smod .controls{left:41.8px;top:812.2px;width:260px;height:80px;display:block;gap:0}
+.skin-smod .controls button{position:absolute;padding:0;border-radius:4px;background:transparent;box-shadow:none;font:600 13px/1 Inter,Arial,sans-serif;letter-spacing:.1em;color:transparent}
+.skin-smod #btnStart{left:0;top:0;width:86px;height:68.6px}
+.skin-smod #btnStart i{position:absolute;left:auto;right:9px;top:9px;width:9px;height:9px;background:#26282b;box-shadow:inset 0 1px 1px #000}
+.skin-smod #btnStart.lit i{background:#e9f5ff;box-shadow:0 0 10px 2px rgba(150,200,255,.8)}
+.skin-smod #btnStop{display:none}
+/* FLIP: a key the size of the picture's 33/45 keys, 10 units on from 45 like their own spacing, with its
+   word printed on the key (a label above it ran into the platter rim) */
+.skin-smod #btnFlip{left:220.4px;top:54px;width:46px;height:18px;border-radius:2px;color:#e6e8ea;background:linear-gradient(#3a3c40,#16171a);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px #4a4d52,0 3px 0 #050505,0 5px 6px rgba(0,0,0,.5);font-size:0}
+.skin-smod #btnFlip::after{content:"FLIP";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:.12em;font:600 11px/1 Inter,Arial,sans-serif;letter-spacing:.12em;color:#dfe2e6}
+.skin-smod #btnFlip i{display:none}
+.skin-smod .rack{background-image:url(smod-rack.webp);border-radius:10px}
+/* the glass window: two white-lit VU meters and the white segmented EQ, the side line under them */
+.skin-smod #meters{display:flex;gap:8px;left:1111px;top:878px;width:508.4px;height:64px;align-items:stretch}
+.skin-smod .vu{display:block;zoom:.47;padding:0;border-radius:8px;background:#0a0b0c;box-shadow:inset 0 0 0 2px #2a2c30}
+.skin-smod .vu .face{background:linear-gradient(#e9eef2 0,#9aa3ab 18%,#2d3236 55%,#16191c);box-shadow:inset 0 0 24px rgba(0,0,0,.55)}
+.skin-smod .vu .face::before{background:radial-gradient(circle at 50% 118%,transparent 0 99px,rgba(255,255,255,.85) 100px 102px,transparent 103px),repeating-conic-gradient(from -50.4deg at 50% 118%,rgba(255,255,255,.85) 0 .8deg,transparent .8deg 10deg)}
+.skin-smod .vu .face::after{background:conic-gradient(from 0deg at 50% 118%,transparent 0 24deg,rgba(255,255,255,.9) 24deg 52deg,transparent 52deg)}
+.skin-smod .vu .mk,.skin-smod .vu .ch{color:#f2f5f7;font-family:Inter,Arial,sans-serif}
+.skin-smod .vu .ndl{background:#fff;box-shadow:0 0 6px rgba(255,255,255,.6)}
+.skin-smod .spectrum{display:flex;flex:1;gap:2px;padding:4px 4px 2px;height:100%;border-radius:3px;background:#030405}
+.skin-smod .spectrum i{border-radius:0;background:linear-gradient(to top,#d9dee2,#fff);
+  -webkit-mask:repeating-linear-gradient(to top,#000 0 2px,transparent 2px 4px);mask:repeating-linear-gradient(to top,#000 0 2px,transparent 2px 4px)}
+.skin-smod #dial{left:1111px;top:944px;width:508.4px;height:24px}
+.skin-smod #dial .glass{background:transparent;color:#eef1f3;font-family:"Share Tech Mono",monospace}
+.skin-smod #dial .side{left:2px;top:3px;font-size:13px;letter-spacing:.22em;color:#f2f5f7}
+.skin-smod #dial .scale{position:absolute;left:150px;right:12px;top:11px;height:2px;background:#3a3d42}
+.skin-smod #dial .stations{left:150px;right:12px}
+.skin-smod #dial .st{bottom:auto;top:7px;height:10px;padding:0;border-left:1px solid #7d8187}
+.skin-smod #dial .st i{display:none}
+.skin-smod #dial .needle{display:block;left:calc(150px + (100% - 162px)*var(--p,0));top:7px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(160,200,255,.9)}
+
+/* =====================================================================
+   SEVENTIES AS A PICTURE
+   The deck is a picture, built by Gemini, of the DS-87 in its wooden box, in place of the drawn console above. All of
+   the console (the .c70 pieces, .skin-s70 rules, c70-* textures, .arm-s70) is still here and comes back
+   when data-s70="picture" is taken off <html> in index.html (or the page is opened with ?s70=console).
+   Built the Eighties/Modern way: the picture is seen from about 24 degrees, so it was flattened to
+   straight-down and tipped back by the shared --tilt; .dkimg is the box with the arm taken out (the
+   right-hand rail behind the arm is the left one mirrored), .overarm the gold overarm on its tall post,
+   .armimg the black needle arm under it. The brass panel below,
+   the type and the meters are still the Seventies' own.
+   ===================================================================== */
+[data-s70=picture] .skin-s70 :is(.c70-front,.c70-top,.c70-plate,.c70-name,.platter,.armbase,.armrest,.adapter,.sel-speed,.arm-s70){display:none!important}
+[data-s70=picture] .skin-s70 #deck{left:861.1px;top:34.2px;transform:scale(.593) perspective(var(--persp)) rotateX(var(--tilt))}
+[data-s70=picture] .skin-s70 .dkimg{display:block;left:-.1px;top:72.6px;width:969.4px;height:880px;border-radius:7px;background:url(s70-deck.webp) center/100% 100% no-repeat;box-shadow:0 26px 60px rgba(0,0,0,.7),0 6px 14px rgba(0,0,0,.45)}
+/* the front of the box: the bottom rail's own wood, 240 units tall squashed to the share the tilt shows, in shade */
+[data-s70=picture] .skin-s70 .dkimg::after{content:"";position:absolute;left:0;right:0;top:100%;height:240px;transform-origin:50% 0;transform:scaleY(tan(var(--tilt)));border-radius:0 0 7px 7px;
+  background:linear-gradient(rgba(255,226,190,.3) 0 3%,rgba(0,0,0,.22) 7%,rgba(0,0,0,.42) 70%,rgba(0,0,0,.68)),url(s70-front.webp) center/100% 100% no-repeat;box-shadow:0 30px 26px -6px rgba(0,0,0,.6)}
+/* Two arms (2026-12-14). The gold overarm is the changer's record-holding arm and never moves (.overarm, above
+   everything on the deck). The black needle arm under it is the one that plays: .arm, on its own pivot beneath
+   the gold band. Where the gold hid the black arm in the picture, it was painted in. */
+[data-s70=picture] .skin-s70 .arm{left:897.1px;top:140.8px}
+[data-s70=picture] .skin-s70 .armimg{display:block;position:absolute;max-width:none;content:url(s70-arm.webp);left:-52.8px;top:-187.5px;width:649.2px;height:342.3px;--ox:52.8px;--oy:187.5px;
+  transform-origin:var(--ox) var(--oy);transition:transform .4s,filter .4s;filter:drop-shadow(3px 6px 4px rgba(0,0,0,.42))}
+[data-s70=picture] .skin-s70 .arm.lifted .armimg{transform:scale(1.02);filter:drop-shadow(10px 16px 8px rgba(0,0,0,.36))}
+[data-s70=picture] .skin-s70 .overarm{display:block;position:absolute;left:790.2px;top:-35px;width:247.7px;height:652.3px;pointer-events:none;
+  background:url(s70-overarm.webp) center/100% 100% no-repeat;filter:drop-shadow(7px 12px 6px rgba(0,0,0,.42))}
+/* The centre is the small nib again. The tall post was tried on 2026-12-14 and looked wrong as the record landed
+   and flipped. */
+/* the picture's own controls work: the OFF / ON / AUTO knob starts and stops, the small black button on the gold strip flips */
+[data-s70=picture] .skin-s70 .controls{display:block;left:0;top:0;width:0;height:0;padding:0;gap:0;border-radius:0;background:none;box-shadow:none}
+[data-s70=picture] .skin-s70 .controls button{position:absolute;flex:none;padding:0;border-radius:50%;background:transparent;box-shadow:none;color:transparent;font-size:0}
+[data-s70=picture] .skin-s70 .controls i{display:none}
+[data-s70=picture] .skin-s70 #btnStart{left:17px;top:763px;width:116px;height:116px}
+[data-s70=picture] .skin-s70 #btnStop{display:none}
+[data-s70=picture] .skin-s70 #btnFlip{left:223px;top:838px;width:36px;height:36px}
+
+.flyrec{left:-350px;top:-350px;transform-origin:50% 50%}
+
+/* the OFF/AUTO slider belongs to the 1970s deck only */
+body:not(.skin-hifi) #deck .sel-auto{display:none}
+
+/* ---------- app additions (phase 1) ---------- */
+#bar .status{margin-left:auto;font-size:12px;color:#7d8187}
+#bar .status.bad{color:#e0795f}
+#crate{position:fixed;inset:0;z-index:100;background:rgba(10,10,11,.94);backdrop-filter:blur(8px);display:flex;flex-direction:column;color:#e8e2d2;font-family:Inter,system-ui,sans-serif}
+#crate[hidden]{display:none}
+.crate-head{display:flex;gap:18px;align-items:center;padding:18px 28px;border-bottom:1px solid #2c2e31;position:relative;z-index:3}
+/* the title and the count stacked, and nothing on the top row wraps: a wrapped title ran off the top of the TV */
+.crate-title{display:flex;flex-direction:column;gap:5px;flex:none}
+.crate-head h2{font:600 26px/1 Fraunces,serif;margin:0;white-space:nowrap}
+.crate-head input{flex:0 1 360px;min-width:0;padding:9px 12px;border-radius:6px;border:1px solid #3a3d42;background:#17181a;color:#e8e2d2;font-size:15px}
+.crate-head span{color:#8b8f95;font-size:13px;white-space:nowrap}
+.crate-head button{padding:8px 14px;border-radius:6px;background:#24262a;color:#c9ccd1;white-space:nowrap;flex:none}
+.crate-sort{margin-left:auto;position:relative;flex:none}
+/* Sort: a short menu under its button (app.js shelf order) */
+.crate-menu{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;min-width:210px;padding:6px;border-radius:8px;
+  background:#1b1c1f;border:1px solid #33363b;box-shadow:0 14px 40px rgba(0,0,0,.65)}
+.crate-menu[hidden]{display:none}
+.crate-head .crate-menu button{background:none;text-align:left;cursor:pointer}
+.crate-head .crate-menu button:hover{background:#2a2c30}
+.crate-menu button::before{content:'';display:inline-block;width:1.3em}
+.crate-menu button.on::before{content:'\2713'}
+.crate-head .brand{display:flex;align-items:center;gap:10px;padding-right:18px;border-right:1px solid #2c2e31;color:#efe4cc;font-size:inherit}
+.crate-head .brand .deck{height:34px;border-radius:2px;box-shadow:0 3px 10px rgba(0,0,0,.6)}
+.crate-head .brand .name{height:27px}
+.crate-grid{flex:1;overflow:auto;padding:24px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px}
+.crate-grid .rec{cursor:pointer;transition:transform .25s}
+.crate-grid .rec:hover,.crate-grid .rec:focus{transform:translateY(-6px) scale(1.03);outline:none}
+.crate-grid .rec img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;box-shadow:0 10px 24px rgba(0,0,0,.55);background:#222}
+.crate-grid .rec b{display:block;margin-top:8px;font-size:14px;line-height:1.25}
+.crate-grid .rec span{display:block;font-size:12px;color:#8b8f95;margin-top:2px}
+.crate-grid .rec.off{opacity:.35;cursor:default}
+.crate-grid .rec.now img{box-shadow:0 0 0 3px #ffc46b,0 10px 24px rgba(0,0,0,.55)}
+/* YouTube Music: a section under the shelf, a small badge on its sleeves */
+.crate-sec{grid-column:1/-1;display:flex;gap:14px;align-items:baseline;margin-top:14px;padding-top:18px;border-top:1px solid #2c2e31}
+.crate-sec b{font:600 21px/1 Fraunces,serif;color:#f0e6d2}
+.crate-sec span{color:#8b8f95;font-size:13px}
+.crate-grid .rec{position:relative}
+.crate-grid .rec .ytb{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.6);
+  background:#e02b20 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M10.2 9.2v5.6l4.6-2.8z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat}
+.crate-grid .rec.loading img{filter:brightness(.45);animation:ytpulse .9s ease-in-out infinite alternate}
+.crate-grid .rec.loading::after{content:'Finding the pressing…';position:absolute;left:0;right:0;top:38%;text-align:center;font-size:13px;color:#ffc46b;font-weight:600}
+@keyframes ytpulse{to{filter:brightness(.7)}}
+#ytPill{position:absolute;right:0;top:46px;display:flex;align-items:center;gap:9px;font:500 17px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;
+  text-transform:uppercase;color:#f2d9d3;padding:7px 14px 7px 9px;border-radius:99px;background:rgba(224,43,32,.16);border:1px solid rgba(224,43,32,.5)}
+#ytPill i{width:18px;height:18px;border-radius:50%;background:#e02b20 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M10.2 9.2v5.6l4.6-2.8z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat}
+#tlList li.gone .n{opacity:.4;text-decoration:line-through}
+
+/* ---------- trouble with the music server (app.js showTrouble): a card over everything ---------- */
+#trouble{position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;background:rgba(6,6,7,.78);
+  font-family:Inter,system-ui,sans-serif;color:#e8e2d2}
+#trouble[hidden]{display:none}
+.trouble-card{max-width:560px;margin:20px;padding:28px 32px;border-radius:12px;background:#141416;border:1px solid #2c2e31;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.trouble-card h2{font:600 24px/1.2 Fraunces,serif;margin:0 0 12px;color:#f3e6cd}
+.trouble-card p{margin:0;font-size:16px;line-height:1.5;color:#c9c2b3}
+.trouble-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#trouble button{padding:9px 16px;border:0;border-radius:6px;background:#24262a;color:#e8e2d2;font:inherit;font-size:15px;cursor:pointer}
+#trouble button:first-child{background:#3a2e1c;color:#ffd99a}
+#trouble button:hover{background:#2e3136}
+#trouble button:focus-visible{outline:2px solid #ffc46b;outline-offset:2px}
+.tv #trouble{background:rgba(6,6,7,.9)}
+.tv .trouble-card{max-width:48vw;padding:3.4vw 3.8vw;border-radius:1vw}
+.tv .trouble-card h2{font-size:2.4vw;margin-bottom:2vh}
+.tv .trouble-card p{font-size:1.45vw}
+.tv .trouble-row{gap:1vw;margin-top:4vh}
+.tv #trouble button{padding:.8vw 1.6vw;font-size:1.3vw;border-radius:.6vw;outline:none;background:rgba(255,255,255,.08);color:#ddd6c8}
+.tv #trouble button:focus{background:#f3e3bf;color:#141210;box-shadow:0 0 0 .22vw #ffc46b;outline:none}
+
+/* ---------- the shelf: one quiet line, and what an empty shelf says ---------- */
+.crate-note{margin:0;padding:10px 28px;font-size:13px;color:#b3ac9d;border-bottom:1px solid #2c2e31}
+.crate-note[hidden]{display:none}
+.crate-empty{grid-column:1/-1;max-width:640px;padding:40px 0}
+.crate-empty h3{font:600 24px/1.2 Fraunces,serif;margin:0 0 12px;color:#f0e6d2}
+.crate-empty p{margin:0;font-size:16px;line-height:1.5;color:#c9c2b3}
+.crate-empty-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.crate-empty button{padding:8px 14px;border:0;border-radius:6px;background:#24262a;color:#c9ccd1;font:inherit;font-size:14px;cursor:pointer}
+.crate-empty button:hover{background:#2e3136}
+.crate-empty button:focus-visible{outline:2px solid #ffc46b;outline-offset:2px}
+.tv .crate-note{padding:1.2vh 3.2vw;font-size:1.1vw;border-bottom-color:rgba(255,255,255,.08)}
+.tv .crate-empty{max-width:56vw;padding:6vh 0}
+.tv .crate-empty h3{font-size:2.2vw;margin-bottom:2vh}
+.tv .crate-empty p{font-size:1.4vw}
+.tv .crate-empty-row{gap:1vw;margin-top:3.4vh}
+.tv .crate-empty button{padding:.7vw 1.3vw;font-size:1.2vw;border-radius:.6vw;outline:none;background:rgba(255,255,255,.08);color:#ddd6c8}
+.tv .crate-empty button:focus{background:#f3e3bf;color:#141210;box-shadow:0 0 0 .22vw #ffc46b;outline:none}

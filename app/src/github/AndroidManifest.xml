@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The GitHub build only: it installs its own updates (Updater.kt). The Play build has neither the
+     permission nor the receiver; Play forbids both for an app like this. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- Android's answers about an update being installed; only SolidState's own installer session reaches it. -->
+        <receiver android:name=".UpdaterReceiver" android:exported="false" />
+    </application>
+</manifest>

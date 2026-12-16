@@ -1,0 +1,86 @@
+/* The setup screen: on the TV (html.tv, driven by the remote) and on a phone (opened from the QR code).
+   System fonts only: this page must work with no internet and load nothing from outside the TV. */
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0b0a09;color:#e8dcc4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{font-size:17px;line-height:1.45}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #2a2520}
+header .deck{height:38px;border-radius:2px}
+header .name{height:30px}
+header span{margin-left:auto;color:#8f8676;font-size:14px;text-align:right}
+main{display:flex;gap:40px;padding:26px 22px 60px;max-width:1100px;margin:0 auto}
+#steps{flex:1 1 0;min-width:0}
+h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;color:#f4ead6;margin:0 0 10px}
+h2{font:700 22px/1.2 Georgia,"Times New Roman",serif;color:#f4ead6;margin:0 0 14px}
+p{margin:0 0 14px}
+.lead{color:#b5aa96}
+.fine{color:#8f8676;font-size:14px}
+.err{color:#ffb38a;min-height:1.45em;margin:12px 0 0}
+.err:empty{display:none}
+label{display:block;margin:18px 0 6px;color:#b5aa96;font-size:15px}
+input{display:block;width:100%;max-width:520px;padding:13px 14px;font:inherit;color:#f4ead6;background:#17140f;border:2px solid #3a332a;border-radius:10px;outline:none}
+input:focus{border-color:#e8842c;background:#1d1912}
+input::placeholder{color:#6f685c}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+button{font:inherit;font-weight:600;color:#e8dcc4;background:#26211a;border:2px solid transparent;border-radius:10px;padding:12px 18px;cursor:pointer;outline:none;text-align:left}
+button.primary{background:#e8842c;color:#16110a}
+button:focus-visible,button:focus{border-color:#ffc46b;box-shadow:0 0 0 3px rgba(255,196,107,.35)}
+.busy button{cursor:progress}.busy button.primary{opacity:.6}
+#found,#choices{display:flex;flex-direction:column;gap:10px;margin:18px 0 4px}
+#found:empty,#choices:empty{display:none}
+#found button,#choices button{display:flex;flex-direction:column;gap:2px;max-width:520px;width:100%}
+#found button span,#choices button span{font-weight:400;color:#b5aa96;font-size:14px}
+#found .looking{color:#8f8676;font-size:15px}
+.code{display:inline-flex;flex-direction:column;gap:6px;margin:14px 0 16px;padding:16px 22px;background:#17140f;border:1px solid #3a332a;border-radius:14px}
+.code span{color:#b5aa96;font-size:14px}
+.code b{font:700 44px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#ffc46b}
+ol{margin:0 0 14px;padding-left:22px;color:#cfc4ae}
+ol li{margin:4px 0}
+a{color:#ffc46b}
+.wait{display:flex;align-items:center;gap:10px;color:#b5aa96}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid #5a5040;border-top-color:#ffc46b;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#libLine{color:#cfc4ae}
+#phone{display:none}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-300%);opacity:0;transition:transform .3s,opacity .3s;background:#f3e3bf;color:#141210;padding:10px 18px;border-radius:30px;font-weight:600;z-index:10;max-width:90vw}
+#toast.show{transform:translate(-50%,0);opacity:1}
+
+/* ---------- on the TV: sized to the screen, read from the sofa, a side panel for the phone ---------- */
+.tv body{font-size:1.45vw;overflow:hidden;height:100vh}
+.tv header{gap:1vw;padding:2.6vh 4vw}
+.tv header .deck{height:3.4vw;border-radius:.17vw}
+.tv header .name{height:2.7vw}
+.tv header span{font-size:1.1vw}
+.tv main{gap:4vw;padding:5vh 4vw 0;max-width:none;align-items:flex-start}
+.tv h1{font-size:3.1vw;margin-bottom:1.2vh}
+.tv h2{font-size:1.9vw;margin-bottom:1.6vh}
+.tv .fine{font-size:1.05vw}
+.tv label{font-size:1.2vw;margin:2.4vh 0 .8vh}
+.tv input{max-width:34vw;padding:1vw 1.1vw;border-radius:.7vw;border-width:.2vw}
+.tv button{padding:.9vw 1.5vw;border-radius:.7vw;border-width:.2vw}
+.tv button:focus{background:#f3e3bf;color:#141210;border-color:#ffc46b;box-shadow:0 0 0 .3vw rgba(255,196,107,.35)}
+.tv button.primary:focus{background:#ffd9a0}
+.tv input:focus{box-shadow:0 0 0 .3vw rgba(232,132,44,.35)}
+.tv .row{gap:1vw;margin-top:3vh}
+.tv #found,.tv #choices{gap:1vh;margin:2vh 0 0}
+.tv #found button,.tv #choices button{max-width:34vw}
+.tv #found button span,.tv #found .looking,.tv #choices button span{font-size:1.1vw}
+.tv #found button:focus span,.tv #choices button:focus span{color:#3a3225}
+.tv .code{margin:2vh 0;padding:1.4vw 2vw;border-radius:1vw}
+.tv .code span{font-size:1.1vw}
+.tv .code b{font-size:5.2vw}
+.tv .spin{width:1.3vw;height:1.3vw}
+.tv #phone:not([hidden]){display:block;flex:0 0 27vw;background:#17140f;border:1px solid #3a332a;border-radius:1.2vw;padding:2vw;text-align:center}
+.tv #phone img{width:19vw;height:19vw;border-radius:.8vw;background:#fff;display:block;margin:0 auto 1.6vh}
+.tv #phone p{margin-bottom:1vh}
+.tv #phoneUrl{font:700 1.25vw/1.3 ui-monospace,Menlo,Consolas,monospace;color:#ffc46b;white-space:nowrap}
+.tv #toast{top:4vh;padding:.9vw 1.8vw;font-size:1.3vw}
+
+/* ---------- on a phone ---------- */
+@media (max-width:640px){
+  main{padding:20px 18px 50px}
+  h1{font-size:26px}
+  .row button{flex:1 1 100%;text-align:center;padding:14px 18px}
+  input{max-width:none}
+  .code{display:flex}
+}

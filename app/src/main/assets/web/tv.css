@@ -1,0 +1,177 @@
+/* TV mode (Android TV shell, or ?tv=1). Sizes are in vw/vh so the 10-foot layout is the same
+   on the Streamer's 960x540 CSS viewport and in a desktop browser. */
+.tv,.tv body{overflow:hidden;max-width:100vw;max-height:100vh}
+.tv body{cursor:none}
+.tv #bar{display:none}
+
+/* ---------- smooth on the Streamer's GPU: animate only transform/opacity ---------- */
+/* Measured on the TV: object-position pans and per-frame meter repaints held it at ~26 fps. */
+.tv #art .frame img{animation-name:burns-tv;will-change:transform,opacity}
+@keyframes burns-tv{from{transform:scale(1.08) translate(var(--fx,0),var(--fy,0))}to{transform:scale(1.1) translate(var(--tx,0),var(--ty,0))}}
+.tv #arm,.tv .vu .ndl{will-change:transform}
+.tv .skin-sys #dial .needle{left:24px;transform:translateX(calc(var(--p,0)*422px));will-change:transform}   /* was left:calc(...): layout + glow repaint per frame */
+/* Seventies 2 on the Streamer: zoom instead of scale(.55), so the tilted deck is laid out and rasterised at
+   screen size, and the parts that move inside it (the record on a flip) get their own layers so they don't
+   repaint the cabinet. left/top keep it on the same pixels as scale(.55) about 430,496:
+   (871 + 430 * .45) / .55 and (26 + 496 * .45) / .55. Its side rule is #dial now (in the rack, flat). */
+.tv .skin-s70 #deck{zoom:.55;left:1935.5px;top:453.1px;transform:perspective(var(--persp)) rotateX(var(--tilt))}
+.tv .skin-s70 .record-wrap{will-change:transform,opacity}
+/* the Seventies picture, at the Eighties' scale (.593): (861.1 + 430*.407)/.593, (34.2 + 496*.407)/.593 */
+.tv[data-s70=picture] .skin-s70 #deck{zoom:.593;left:1747.2px;top:398.1px}
+/* Eighties / Modern the same way, at their own scale (.593): (828.4 + 430*.407)/.593, (28.2 + 496*.407)/.593;
+   Modern sits at 821.9,43.5 */
+.tv :is(.skin-s80,.skin-smod) #deck{zoom:.593;left:1692.1px;top:388px;transform:perspective(var(--persp)) rotateX(var(--tilt))}
+.tv .skin-smod #deck{left:1681.2px;top:413.8px}
+.tv :is(.skin-s80,.skin-smod) .record-wrap{will-change:transform,opacity}
+.tv .skin-s80 #dial .needle{left:24px;transform:translateX(calc(var(--p,0)*452.3px));will-change:transform}
+.tv .skin-smod #dial .needle{left:150px;transform:translateX(calc(var(--p,0)*346.4px));will-change:transform}
+.tv .skin-s70 #dial .glass{transition:none}
+.tv .skin-s70 #dial .needle{left:24px;transform:translateX(calc(var(--p,0)*452px));will-change:transform}
+.tv .spectrum i{clip-path:none;transform-origin:50% 100%;transform:scaleY(max(var(--v,0),.06));will-change:transform}
+/* LED skin: keep the segments square by sliding a cover over a static bar instead of squashing it */
+/* the Eighties and Modern segmented bars use the same trick, in their own window colour */
+.tv :is(.skin-sys,.skin-s80,.skin-smod) .spectrum i{position:relative;overflow:hidden;transform:none;will-change:auto;
+  -webkit-mask:none;mask:none;filter:none}                    /* mask + glow filter re-render every frame: 13 fps */
+.tv :is(.skin-sys,.skin-s80,.skin-smod) .spectrum i::before{content:"";position:absolute;inset:0;z-index:1;
+  background:repeating-linear-gradient(to top,transparent 0 7px,#07080a 7px 10px)}   /* the LED segments, painted once */
+.tv :is(.skin-sys,.skin-s80,.skin-smod) .spectrum i::after{content:"";position:absolute;inset:-1px;z-index:2;background:#07080a;transform-origin:50% 0;
+  transform:scaleY(calc(1 - max(var(--v,0),.06)));will-change:transform}
+.tv .skin-s80 .spectrum i::before{background:repeating-linear-gradient(to top,transparent 0 3px,#030405 3px 5px)}
+.tv .skin-s80 .spectrum i::after{background:#030405}
+.tv .skin-smod .spectrum i::before{background:repeating-linear-gradient(to top,transparent 0 2px,#030405 2px 4px)}
+.tv .skin-smod .spectrum i::after{background:#030405}
+
+/* ---------- the dock: a control strip cut from the deck on screen ---------- */
+/* Each deck dresses it in its own hardware (body.skin-*): the 70s hi-fi's brushed aluminium with walnut
+   cheeks and black piano keys, the 80s system's black plastic with outlined keys and an orange display,
+   the 2000s direct drive's satin gunmetal with green LEDs. Each key has a lamp that lights on focus.
+   No backdrop-filter: blurring the spinning deck behind it costs the Streamer frames. tv.js hides the
+   dock 1.5 s after the last press while a record plays. */
+#tvdock{display:none}
+.tv #tvdock{--lamp:#ffb347;--lamp-off:#4a3520;
+  display:flex;position:fixed;left:50%;bottom:3.2vh;z-index:90;gap:.9vw;align-items:stretch;padding:1vw 1.3vw 2.2vw;
+  transform:translate(-50%,30%);opacity:0;pointer-events:none;will-change:transform,opacity;
+  transition:transform .3s cubic-bezier(.4,0,1,1),opacity .25s;
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+.tv #tvdock.show{transform:translate(-50%,0);opacity:1;pointer-events:auto;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#tvdock button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45vw;min-width:8vw;padding:1vw 1vw .8vw;
+  border:0;font:inherit;font-size:1.15vw;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:1.05;
+  transition:transform .14s,box-shadow .14s,color .14s,background .14s;outline:none}
+#tvdock button.big{min-width:9.6vw}
+#tvdock svg{width:2.1vw;height:2.1vw;fill:currentColor}
+#tvdock button::before{content:"";position:absolute;left:.65vw;top:.65vw;width:.5vw;height:.5vw;border-radius:50%;
+  background:var(--lamp-off);transition:background .14s,box-shadow .14s}
+#tvdock button:focus::before{background:var(--lamp);box-shadow:0 0 .55vw .14vw var(--lamp)}
+#tvdock .i-stop,#tvdock .l-stop{display:none}
+#tvdock[data-state=playing] .i-stop,#tvdock[data-state=busy] .i-stop,#tvdock[data-state=playing] .l-stop,#tvdock[data-state=busy] .l-stop{display:block}
+#tvdock[data-state=playing] .i-play,#tvdock[data-state=busy] .i-play,#tvdock[data-state=playing] .l-play,#tvdock[data-state=busy] .l-play{display:none}
+#tvdock .hint{position:absolute;left:0;right:0;bottom:.6vw;display:flex;align-items:center;justify-content:center;gap:.7vw;
+  font-size:.85vw;font-weight:600;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+
+/* 1970s hi-fi: brushed aluminium strip, walnut cheeks, glossy black keys, amber lamps */
+.tv :is(.skin-hifi,.skin-s70,.skin-s80) #tvdock{padding-left:2.5vw;padding-right:2.5vw;border-radius:.4vw;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px 3px),linear-gradient(#e6e8ea,#c9ccd0 55%,#b3b6ba);
+  box-shadow:0 1.6vw 3.2vw rgba(0,0,0,.65),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.25)}
+.tv :is(.skin-hifi,.skin-s70) #tvdock::before,.tv :is(.skin-hifi,.skin-s70) #tvdock::after{content:"";position:absolute;top:0;bottom:0;width:1.3vw;
+  background:repeating-linear-gradient(0deg,rgba(70,30,0,.25) 0 2px,transparent 2px 7px),linear-gradient(90deg,#9a5218,#c98236 45%,#a85c1a);
+  box-shadow:inset 0 1px 0 rgba(255,225,170,.35),inset 0 -2px 0 rgba(60,25,0,.5)}
+.tv :is(.skin-hifi,.skin-s70) #tvdock::before{left:0;border-radius:.4vw 0 0 .4vw}
+.tv :is(.skin-hifi,.skin-s70) #tvdock::after{right:0;border-radius:0 .4vw .4vw 0}
+:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock button{border-radius:.25vw;color:#f2f2f2;background:linear-gradient(#38383a,#0d0d0e);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 .3vw 0 #050505,0 .6vw .9vw rgba(0,0,0,.4)}
+:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock button:focus{color:#ffd9a0;background:linear-gradient(#4a4744,#151413);transform:translateY(-.3vw);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 .3vw 0 #050505,0 0 0 .3vw #ffb347,0 0 2.2vw .3vw rgba(255,150,40,.5)}
+:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock .hint{color:#1c1c1c}
+:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock .hint::before,:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock .hint::after{content:"";width:4vw;height:1px;background:#2a2a2a;opacity:.6}
+
+/* Eighties wears the 70s strip's brushed aluminium without the walnut cheeks, with red lamps */
+.tv .skin-s80 #tvdock{--lamp:#ff4a2a;--lamp-off:#4a1f18;padding-left:1.3vw;padding-right:1.3vw}
+
+/* 1980s system: black textured plastic in a silver frame, white-outlined keys, orange display */
+.tv .skin-sys #tvdock{--lamp:#ff8a3c;--lamp-off:#3a2a20;border-radius:.5vw;font-family:"Josefin Sans","Gill Sans",sans-serif;
+  background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px) 0 0/5px 5px,radial-gradient(rgba(0,0,0,.55) 1px,transparent 1.4px) 2px 3px/7px 7px,linear-gradient(150deg,#262627,#111112);
+  box-shadow:0 1.6vw 3.2vw rgba(0,0,0,.7),inset 0 0 0 2px #a9acb0,inset 0 0 0 4px #0a0a0a}
+.skin-sys #tvdock button{border-radius:.25vw;color:#f1efe9;font-size:1.05vw;letter-spacing:.08em;padding-top:1.15vw;background:linear-gradient(#2c2c2d,#0b0b0b);
+  box-shadow:inset 0 0 0 2px #dcdad3,0 .3vw 0 #000,0 .6vw .9vw rgba(0,0,0,.5)}
+.skin-sys #tvdock button::before{border-radius:1px;width:.55vw;height:.42vw}
+.skin-sys #tvdock button:focus{color:#141210;background:linear-gradient(#f1efe9,#c9c6bd);transform:translateY(-.3vw);
+  box-shadow:inset 0 0 0 2px #fff,0 .3vw 0 #000,0 0 0 .3vw #ff8a3c,0 0 2.2vw .3vw rgba(255,120,40,.5)}
+.skin-sys #tvdock button:focus::before{background:#ff6a1a}
+.skin-sys #tvdock .hint{font-family:"Share Tech Mono",monospace;font-weight:400;letter-spacing:.16em;color:#ff8a3c;text-shadow:0 0 .5vw rgba(255,120,40,.6)}
+
+/* 2000s direct drive: satin gunmetal, rounded keys with a hairline edge, green LEDs */
+.tv :is(.skin-mod,.skin-smod) #tvdock{--lamp:#35c46a;--lamp-off:#2a2b2d;border-radius:1vw;font-family:Inter,"Helvetica Neue",Arial,sans-serif;
+  background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.3px) 0 0/4px 4px,linear-gradient(#202124,#0d0e10);
+  box-shadow:0 1.6vw 3.2vw rgba(0,0,0,.7),inset 0 0 0 1px #2c2e32,inset 0 1px 0 rgba(255,255,255,.12)}
+:is(.skin-mod,.skin-smod) #tvdock button{border-radius:.55vw;color:#eceef0;font-size:.95vw;font-weight:500;letter-spacing:.14em;background:linear-gradient(#3c3e42,#1a1b1d);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px #4a4d52,0 .3vw 0 #050505,0 .6vw .9vw rgba(0,0,0,.5)}
+:is(.skin-mod,.skin-smod) #tvdock button:focus{color:#d8ffe6;background:linear-gradient(#4a4d52,#222326);transform:translateY(-.3vw);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px #6a6e74,0 .3vw 0 #050505,0 0 0 .28vw #35c46a,0 0 2.2vw .3vw rgba(53,196,106,.45)}
+:is(.skin-mod,.skin-smod) #tvdock .hint{font-weight:500;letter-spacing:.16em;color:#b9bdc4}
+
+/* ---------- toast ---------- */
+#tvtoast{display:none}
+.tv #tvtoast{display:block;position:fixed;left:50%;top:4vh;z-index:120;transform:translate(-50%,-300%);opacity:0;padding:.9vw 1.8vw;border-radius:3vw;
+  background:rgba(20,20,20,.88);border:1px solid rgba(255,236,200,.2);color:#f3e6cd;font:500 1.4vw/1.2 Inter,system-ui,sans-serif;
+  box-shadow:0 1vw 3vw rgba(0,0,0,.6);transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s;pointer-events:none;white-space:nowrap}
+.tv #tvtoast.show{transform:translate(-50%,0);opacity:1}
+
+/* ---------- the shelf ---------- */
+#crateMic,#crateClear,.crate-glow,.crate-detail{display:none}
+.tv #crate{background:#080809;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;isolation:isolate}
+/* Shelf at 20 fps on the TV: the frosted-glass backdrop re-blurred the spinning deck every frame.
+   Now the shelf is opaque, the deck stops painting while it is open (audio carries on), and the
+   cover glow is blurred at quarter size and scaled up (about 16x less blur work). */
+.tv.crate-open #fit{visibility:hidden}
+.tv .crate-glow{display:block;position:absolute;left:-5%;top:-5%;width:27.5%;height:27.5%;z-index:-1;transform-origin:0 0;transform:scale(4);
+  background:center/cover no-repeat;filter:blur(12px) saturate(1.4);opacity:.4}
+.tv .crate-head{gap:1.4vw;padding:2.4vh 3.2vw 2vh;border-bottom:1px solid rgba(255,255,255,.08)}
+.tv .crate-head h2{font-size:2.4vw}
+.tv .crate-head input{flex:0 1 22vw;padding:.7vw 1vw;font-size:1.3vw;border-radius:.6vw;border-width:2px}
+.tv .crate-head span{font-size:1.1vw}
+.tv .crate-head .brand{gap:.9vw;padding-right:1.4vw;font-size:inherit}
+.tv .crate-head .brand .deck{height:3.2vw;border-radius:.16vw}
+.tv .crate-head .brand .name{height:2.5vw}
+/* the launch card (#tvsplash) is styled inline in index.html, so it shows in the first frame */
+.tv .crate-head button{padding:.7vw 1.3vw;font-size:1.2vw;border-radius:.6vw;display:flex;align-items:center;gap:.6vw;outline:none;background:rgba(255,255,255,.08);color:#ddd6c8}
+.tv .crate-title{gap:.5vw}
+.tv .crate-menu{top:calc(100% + .9vw);min-width:17vw;padding:.5vw;gap:.2vw;border-radius:.8vw;background:#18191b;border-color:rgba(255,255,255,.12)}
+.tv .crate-head .crate-menu button{background:none;padding:.8vw 1.3vw}
+.tv .crate-head .crate-menu button:focus{background:#f3e3bf;color:#141210}
+.tv-native #crateMic{display:flex}
+.tv #crateMic{padding:.7vw}
+.tv #crateClear:not([hidden]){display:flex}
+.tv #crateMic svg{width:1.5vw;height:1.5vw;fill:currentColor}
+.tv .crate-head button:focus,.tv .crate-head input:focus{background:#f3e3bf;color:#141210;box-shadow:0 0 0 .22vw #ffc46b;outline:none}
+.tv .crate-head input:focus{background:#fffaf0}
+/* 6 columns: app.js counts on it (SHELF_COLS) */
+.tv .crate-grid{overflow-anchor:none;grid-template-columns:repeat(6,minmax(0,1fr));overflow-x:hidden;scrollbar-width:none;align-content:start;gap:2.4vw 2vw;padding:3vh 3.2vw 16vh;scroll-padding:12vh 0 18vh}
+.tv .crate-grid .rec{min-width:0;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .2s;outline:none}
+.tv .crate-grid .rec:hover{transform:none}
+.tv .crate-grid .rec img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:.3vw;box-shadow:0 1vw 2vw rgba(0,0,0,.6)}
+.tv .crate-grid .rec b{font-size:1.2vw;margin-top:.7vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv .crate-grid .rec span{font-size:1vw;color:#b3ac9d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv .crate-grid .rec:focus{transform:scale(1.14);z-index:2}
+.tv .crate-grid .rec:focus img{box-shadow:0 0 0 .4vw #ffc46b,0 0 3vw .6vw rgba(255,170,60,.45),0 1.6vw 3vw rgba(0,0,0,.7)}
+.tv .crate-grid .rec:focus b{color:#fff}
+.tv .crate-grid .rec.off:focus{opacity:.7}
+.tv .crate-gap{grid-column:1/-1}                        /* stands in for the rows not in the page (app.js shelfRows) */
+/* the jump strip: letters or decades, its top set by tv.js to the grid's */
+.tv .has-jump .crate-grid{padding-right:6vw}
+.crate-jump{display:none}
+.tv .crate-jump:not([hidden]){position:absolute;right:1.2vw;bottom:11vh;width:3.4vw;display:flex;flex-direction:column;justify-content:center;padding:1.4vh 0;z-index:2}
+.tv .crate-jump button{flex:0 1 4.6vh;min-height:0;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:.4vw;background:none;
+  color:#8f897c;font:500 1.05vw/1 Inter,system-ui,sans-serif;outline:none}
+.tv .crate-jump button.on{color:#ffc46b;font-weight:600}
+.tv .crate-jump:focus-within button{color:#c9c2b3}
+.tv .crate-jump button:focus{background:#f3e3bf;color:#141210;font-weight:600;box-shadow:0 0 0 .2vw #ffc46b}
+.tv .crate-sec{margin-top:1vh;padding-top:2.6vh;gap:1.2vw;border-top-color:rgba(255,255,255,.1)}
+.tv .crate-sec b{font-size:1.9vw}
+.tv .crate-sec span{font-size:1.1vw}
+.tv .crate-grid .rec .ytb{top:.6vw;right:.6vw;width:1.7vw;height:1.7vw}
+.tv .crate-grid .rec.loading::after{font-size:1.1vw}
+.tv .crate-detail{display:flex;position:absolute;left:0;right:0;bottom:0;gap:1.4vw;align-items:baseline;padding:2.2vh 3.2vw 3vh;
+  background:linear-gradient(transparent,rgba(5,5,5,.92) 40%);font-family:Inter,system-ui,sans-serif;pointer-events:none}
+.tv .crate-detail b{font:600 2vw/1.1 Fraunces,serif;color:#f3e6cd}
+.tv .crate-detail span{font-size:1.3vw;color:#bdb5a6}
+.tv .crate-detail em{margin-left:auto;font-style:normal;font-size:1.1vw;color:#ffc46b;letter-spacing:.04em}

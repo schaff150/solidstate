@@ -1,0 +1,78 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+// Release signing comes from the build container (the keystore stays on the build host, never in git).
+def ks = System.getenv("SOLIDSTATE_KEYSTORE")
+
+// Where releases live: the one place the repository's address is written (build.sh reads it from here
+// for version.json). A test build may point the update check at another server with
+// SOLIDSTATE_UPDATE_BASE; only such a build may fetch over plain http or from a host other than GitHub.
+def updateHome = "https://github.com/schaff150/solidstate"
+def updateTest = (System.getenv("SOLIDSTATE_UPDATE_BASE") ?: "").trim().replaceAll('/+$', '')
+
+android {
+    namespace "io.github.schaff150.solidstate"
+    compileSdk 34
+    defaultConfig {
+        applicationId "io.github.schaff150.solidstate"
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("SOLIDSTATE_VERSION_CODE") ?: "1")
+        versionName System.getenv("SOLIDSTATE_VERSION_NAME") ?: "0.1.0-dev"
+    }
+    buildFeatures { buildConfig true }
+    // Two ways out: the APK on GitHub Releases, which updates itself, and Google Play, which updates the
+    // app itself and forbids it from doing so (and the install permission that would need). Everything to
+    // do with updating lives in src/github; src/play has only a stand-in that does nothing.
+    flavorDimensions "channel"
+    productFlavors {
+        github {
+            dimension "channel"
+            buildConfigField "String", "CHANNEL", '"github"'
+            buildConfigField "String", "UPDATE_BASE", "\"${updateTest ?: updateHome}\""
+            buildConfigField "boolean", "UPDATE_ANY_HOST", updateTest ? "true" : "false"
+        }
+        play {
+            dimension "channel"
+            buildConfigField "String", "CHANNEL", '"play"'
+        }
+    }
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("SOLIDSTATE_KEYSTORE_PASS")
+                keyAlias "solidstate"
+                keyPassword System.getenv("SOLIDSTATE_KEYSTORE_PASS")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    lint { abortOnError false; checkReleaseBuilds false }
+    // Plain-JVM tests (no TV needed): Android's own classes answer with defaults, org.json is the real one.
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.all { testLogging { showStandardStreams = true; events "failed" } }
+    }
+}
+
+dependencies {
+    // The in-app service: a small HTTP server bound to 127.0.0.1 that answers the deck page.
+    implementation "org.nanohttpd:nanohttpd:2.3.1"
+    // Draws the QR code on the setup screen (the link a phone opens to set the TV up).
+    implementation "com.google.zxing:core:3.5.3"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}

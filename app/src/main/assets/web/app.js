@@ -367,10 +367,9 @@ function showTrack(i) {
   mediaMeta(tr); report();
 }
 function trackNote(tr) {
-  if (tr.parts && tr.parts.length) return ['In movements', [tr.parts.join(' · ')], 'Discogs'];
   if (SONG_FACTS[tr.pos]) return [tr.title, SONG_FACTS[tr.pos], 'Wikipedia'];   // what the article says about this song
   if (tr.dur && Math.abs(tr.len - tr.dur) > 25) return ['A different take', [`This copy runs ${fmt(tr.len)}. The LP lists ${fmt(tr.dur)}, so it is another version or edit.`], 'MusicBrainz + your library'];
-  if (tr.artists && tr.artists.length && tr.artists.join() !== REC.artist) return ['Performed by', [tr.artists.join(', ')], 'Discogs'];
+  if (tr.artists && tr.artists.length && tr.artists.join() !== REC.artist) return ['Performed by', [tr.artists.join(', ')], tr.artists_from];
   return null;
 }
 function showBand() {

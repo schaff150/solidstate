@@ -62,6 +62,7 @@ class LocalServer private constructor(private val core: Core, port: Int) : NanoH
                     .put("albums", lib?.count() ?: 0).put("syncing", lib?.syncing ?: false)
                     .put("error", lib?.lastError ?: JSONObject.NULL).put("kind", lib?.lastKind ?: JSONObject.NULL)
             )
+            "privacy.svg" -> return newFixedLengthResponse(Response.Status.OK, "image/svg+xml", Qr.svg(PRIVACY_POLICY))
             "setup" -> {
                 val route = seg.drop(1).joinToString("/")
                 if (route == "qr.svg") {

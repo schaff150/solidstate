@@ -129,6 +129,7 @@ class SubsonicTest {
         assertEquals("Song 1", tracks.getJSONObject(0).getString("title"))  // sent last, played first
         assertEquals("B", tracks.getJSONObject(9).getString("side"))
         assertEquals("[\"A Guest\"]", tracks.getJSONObject(0).getJSONArray("artists").toString())
+        assertEquals("Your music server", tracks.getJSONObject(0).getString("artists_from"))
         assertEquals(210, tracks.getJSONObject(0).getInt("dur"))
         val songs = rec.songs.values
         assertFalse("Apple Lossless in .m4a is converted", Formats.pagePlays(songs.first { it.container == "m4a" }))

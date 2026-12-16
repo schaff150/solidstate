@@ -215,7 +215,7 @@ class Library(
                     .put("title", t.optString("title"))
                     .put("dur", if (t.isNull("dur")) secs(song) else t.optInt("dur")).put("file_dur", secs(song))
                     .put("available", true)
-                    .put("artists", JSONArray(t.optJSONArray("artists").strings().filter { it != album.artist }))
+                    .put("artists", JSONArray(t.optJSONArray("artists").strings().filter { it != album.artist })).put("artists_from", "MusicBrainz")
                     .put("credits", t.optJSONArray("credits") ?: JSONArray())
             )
             byPos[pos] = song
@@ -241,7 +241,7 @@ class Library(
                     .put("title", Titles.song(s.title))
                     .put("dur", secs(s)).put("file_dur", secs(s))
                     .put("available", true)
-                    .put("artists", JSONArray(s.artists.filter { it != album.artist }))
+                    .put("artists", JSONArray(s.artists.filter { it != album.artist })).put("artists_from", "Your music server")
                     .put("credits", JSONArray())
             )
             byPos[side + n] = s

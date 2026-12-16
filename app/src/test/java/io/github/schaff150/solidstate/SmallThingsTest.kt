@@ -7,6 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SmallThingsTest {
+    @Test fun theAboutScreenShowsThePrivacyPolicysAddress() {
+        val page = java.io.File("src/main/assets/web/index.html").readText()
+        assertTrue(PRIVACY_POLICY.removePrefix("https://") in page)
+    }
+
     @Test fun typedAddressesBecomeAddressesToTry() {
         assertEquals(listOf("http://192.168.1.10:8096", "http://192.168.1.10:4533", "https://192.168.1.10", "http://192.168.1.10"), Address.candidates(" 192.168.1.10 "))
         assertEquals(listOf("http://music.lan:8096", "https://music.lan:8096"), Address.candidates("music.lan:8096"))

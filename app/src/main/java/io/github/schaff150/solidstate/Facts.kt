@@ -19,9 +19,9 @@ object Facts {
 
     private val I = RegexOption.IGNORE_CASE
 
-    // no break after a title abbreviation: "Sgt. Pepper's", "Mr. Kite", "Dr. Hook", "St. Elsewhere"
+    // no break after a title abbreviation: "Sgt. Pepper's", "Mr. Kite", "Dr. Hook", "St. Elsewhere", or inside "Op. 32"
     private val SENTENCE_END = Regex(
-        "(?<!\\bSgt\\.)(?<!\\bMr\\.)(?<!\\bMrs\\.)(?<!\\bDr\\.)(?<!\\bSt\\.)(?<!\\bJr\\.)(?<!\\bMs\\.)(?<!\\bvs\\.)(?<!\\bNo\\.)(?<!\\b[A-Z]\\.)" +
+        "(?<!\\bSgt\\.)(?<!\\bMr\\.)(?<!\\bMrs\\.)(?<!\\bDr\\.)(?<!\\bSt\\.)(?<!\\bJr\\.)(?<!\\bMs\\.)(?<!\\bvs\\.)(?<!\\bNo\\.)(?<!\\b[Oo]p\\.)(?<!\\b[A-Z]\\.)" +
             "(?<=[.!?])\\s+(?=[A-Z0-9\"'“])"
     )
 

@@ -165,6 +165,9 @@ object Net {
     }
 }
 
+/** Where the privacy policy is. Settings > About shows this address as text and as a QR code for a phone. */
+const val PRIVACY_POLICY = "https://github.com/schaff150/solidstate/blob/main/PRIVACY.md"
+
 /** A QR code as a small SVG picture, drawn by the TV itself. */
 object Qr {
     fun svg(text: String): String {

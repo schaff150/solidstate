@@ -303,6 +303,8 @@ class SmartsTest {
         assertFalse(cards.any { c -> c.lines.any { it.contains("Honolulu") } })
         // sentences do not break after "Sgt." or an initial
         assertEquals(2, Facts.sentences("Sgt. Pepper's Lonely Hearts Club Band was produced by George M. Martin in London. It came out in 1967 to wide acclaim.").size)
+        // or inside an opus number
+        assertEquals("The Planets, Op. 32, is a seven-movement orchestral suite.", Facts.sentences("The Planets, Op. 32, is a seven-movement orchestral suite. It was first performed in London in 1918.")[0])
     }
 
     @Test fun theAlbumsOwnWikipediaPageIsPicked() {

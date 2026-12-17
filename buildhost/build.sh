@@ -11,7 +11,7 @@
 # Attach both to the release tagged v<version name>; the APK is always called solidstate.apk.
 #   NOTES="One or two plain sentences."     the release notes the app shows (empty if unset)
 #   AAB=1                                     also build the Play build to out/solidstate-play.aab, and fail if it
-#                                             asks for the install permission or carries any of the updater
+#                                             asks for the install permission, carries any of the updater, or is not for TVs only
 #   SOLIDSTATE_UPDATE_BASE=http://host:port   a test build that checks that server instead of GitHub (plain http allowed)
 set -euo pipefail
 SRC=$(cd "${1:?source dir}" && pwd); VC=${2:-1}; VN=${3:-0.1.0-dev}
@@ -41,11 +41,14 @@ if [ -n "${AAB:-}" ]; then
   [ -n "$(manifests playRelease)" ] && [ -n "$(manifests githubRelease)" ] || { echo "no merged manifests found to check"; exit 1; }
   if grep -l REQUEST_INSTALL_PACKAGES $(manifests playRelease); then echo "FAIL: the Play build asks for REQUEST_INSTALL_PACKAGES"; exit 1; fi
   grep -q REQUEST_INSTALL_PACKAGES $(manifests githubRelease) || { echo "the manifest check found nothing in the GitHub build either"; exit 1; }
+  tvonly() { tr "\n" " " < "$1" | grep -E "android.software.leanback\"[^>]*required=\"true\"" >/dev/null; }
+  for m in $(manifests playRelease); do tvonly "$m" || { echo "FAIL: the Play build is not for TVs only"; exit 1; }; done
+  for m in $(manifests githubRelease); do if tvonly "$m"; then echo "the TV-only check passes the GitHub build too"; exit 1; fi; done
   play=$(unzip -p /out/solidstate-play.aab "base/dex/*.dex" | grep -ac "schaff150/solidstate/Updater" || true)
   github=$(unzip -p /out/solidstate.apk "classes*.dex" | grep -ac "schaff150/solidstate/Updater" || true)
   [ "$github" -gt 0 ] || { echo "the class check found no updater in the GitHub build either"; exit 1; }
   if [ "$play" -ne 0 ]; then echo "FAIL: the Play build carries updater classes"; exit 1; fi
-  echo "Play build checked: no install permission, no updater classes (the GitHub build has both)"
+  echo "Play build checked: TVs only, no install permission, no updater classes (the GitHub build has both)"
 fi'
 docker run --rm --cpus=6 --memory=4g -v "$SRC:/src" -v "$B/gradle-cache:/root/.gradle" -v "$B/keystore:/ks:ro" -v "$B/out:/out" \
   -e SOLIDSTATE_KEYSTORE=/ks/solidstate.jks -e SOLIDSTATE_KEYSTORE_PASS="$(cat "$B/keystore/pass")" \

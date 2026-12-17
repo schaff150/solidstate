@@ -302,6 +302,7 @@ function buttons() {
   $('#btnStop').classList.toggle('lit', state === 'stopped');
   $('#rkStart').classList.toggle('lit', state === 'playing' || state === 'busy');
   document.body.dataset.state = state;
+  if (window.VinylTV && VinylTV.playing) VinylTV.playing(state === 'playing' || state === 'busy');   // the TV keeps its screen on for a record, not for an idle deck
   if (MS) MS.playbackState = state === 'playing' ? 'playing' : state === 'busy' ? MS.playbackState : 'paused';
 }
 // Lock screen / notification / headset keys (phone and desktop; the TV shell handles its own media keys)

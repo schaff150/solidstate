@@ -57,8 +57,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
         // Which WebView this TV has, asked before one is made (see WebViewFloor). Unknown: carry on.
         val webVersion = try { WebView.getCurrentWebViewPackage()?.versionName } catch (e: Exception) { null }
         val test = BuildConfig.VERSION_NAME.contains("dev")
@@ -100,6 +98,8 @@ class MainActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             // The page never leaves the in-app service.
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean = r.url.host != "127.0.0.1"
+            // Setup replaces the deck's page without a word from it: nothing is playing on a new page.
+            override fun onPageStarted(v: WebView, url: String?, icon: Bitmap?) = keepAwake(false)
         }
         setContentView(web)
         hideSystemUi()
@@ -164,6 +164,12 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+    }
+
+    /** The screen stays on only while a record plays. Otherwise the TV's own screensaver may come on when it likes. */
+    private fun keepAwake(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun js(code: String, then: ((String?) -> Unit)? = null) {
@@ -239,6 +245,7 @@ class MainActivity : Activity() {
     private inner class Bridge {
         @JavascriptInterface fun voice() { ui.post { startVoice() } }
         @JavascriptInterface fun exit() { ui.post { finish() } }
+        @JavascriptInterface fun playing(on: Boolean) { ui.post { keepAwake(on) } }
         @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
 
         /**

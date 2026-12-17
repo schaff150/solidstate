@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Play build only: for TVs and nothing else, so Play does not offer it to phones and holds it to
+     its rules for TV apps. The GitHub build does not insist, for boxes that leave the TV mark out. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-feature android:name="android.software.leanback" android:required="true" tools:replace="android:required" />
+</manifest>

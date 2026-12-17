@@ -9,6 +9,17 @@ code the TV shows.
 
 Free, no adverts, no tracking, no account of ours.
 
+![A record playing on the seventies deck](graphics/screenshots/seventies_playing.jpg)
+
+| | |
+|:---:|:---:|
+| ![The record shelf](graphics/screenshots/shelf.jpg) | ![A record coming out of its sleeve](graphics/screenshots/out_of_the_sleeve.jpg) |
+| The record shelf | Out of the sleeve |
+| ![The eighties deck](graphics/screenshots/eighties_playing.jpg) | ![The modern deck](graphics/screenshots/modern_playing.jpg) |
+| The eighties deck | The modern deck |
+| ![Flipping the record](graphics/screenshots/flipping_the_record.jpg) | ![The controls from the remote](graphics/screenshots/remote_controls.jpg) |
+| Flipping to side two | The controls, from the remote |
+
 ## Download
 
 **[Download the latest APK](https://github.com/schaff150/solidstate/releases/latest/download/solidstate.apk)**

@@ -962,6 +962,10 @@ $('#rkStart').onclick = () => { toggleDeck(); DeckSfx.button(); }; $('#rkFlip').
 const SKIN_ALIAS = { hifi: 's70', sys: 's80', mod: 'smod' };
 function setSkin(s) {
   s = SKIN_ALIAS[s] || s;
+  // the new deck's colours go on at once (.swapping in style.css): fading to them painted the same parts again
+  // on every frame of the fade, while the TV was busiest
+  const root = document.documentElement.classList;
+  root.add('swapping'); requestAnimationFrame(() => requestAnimationFrame(() => root.remove('swapping')));
   document.body.className = document.body.className.replace(/skin-\w+/, 'skin-' + s);
   const parked = !arm.classList.contains('tracking') && state !== 'busy';
   armGeom(s); if (parked) setArm(R_REST); else drawArm(armR);

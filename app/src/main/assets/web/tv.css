@@ -42,7 +42,7 @@
 .tv .skin-smod .spectrum i::after{background:#030405}
 
 /* ---------- the dock: a control strip cut from the deck on screen ---------- */
-/* Each deck dresses it in its own hardware (body.skin-*): the 70s hi-fi's brushed aluminium with walnut
+/* Each deck dresses it in its own hardware (its own skin-* class, which tv.js sets a moment after the deck's): the 70s hi-fi's brushed aluminium with walnut
    cheeks and black piano keys, the 80s system's black plastic with outlined keys and an orange display,
    the 2000s direct drive's satin gunmetal with green LEDs. Each key has a lamp that lights on focus.
    No backdrop-filter: blurring the spinning deck behind it costs the Streamer frames. tv.js hides the
@@ -57,6 +57,8 @@
 #tvdock button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45vw;min-width:8vw;padding:1vw 1vw .8vw;
   border:0;font:inherit;font-size:1.15vw;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:1.05;
   transition:transform .14s,box-shadow .14s,color .14s,background .14s;outline:none}
+/* its colours change with the deck at once, not through the fades above, which are for moving along the keys */
+#tvdock.dressing button,#tvdock.dressing button::before{transition:none!important}
 #tvdock button.big{min-width:9.6vw}
 #tvdock svg{width:2.1vw;height:2.1vw;fill:currentColor}
 #tvdock button::before{content:"";position:absolute;left:.65vw;top:.65vw;width:.5vw;height:.5vw;border-radius:50%;
@@ -69,45 +71,45 @@
   font-size:.85vw;font-weight:600;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
 
 /* 1970s hi-fi: brushed aluminium strip, walnut cheeks, glossy black keys, amber lamps */
-.tv :is(.skin-hifi,.skin-s70,.skin-s80) #tvdock{padding-left:2.5vw;padding-right:2.5vw;border-radius:.4vw;
+.tv #tvdock:is(.skin-hifi,.skin-s70,.skin-s80){padding-left:2.5vw;padding-right:2.5vw;border-radius:.4vw;
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px 3px),linear-gradient(#e6e8ea,#c9ccd0 55%,#b3b6ba);
   box-shadow:0 1.6vw 3.2vw rgba(0,0,0,.65),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.25)}
-.tv :is(.skin-hifi,.skin-s70) #tvdock::before,.tv :is(.skin-hifi,.skin-s70) #tvdock::after{content:"";position:absolute;top:0;bottom:0;width:1.3vw;
+.tv #tvdock:is(.skin-hifi,.skin-s70)::before,.tv #tvdock:is(.skin-hifi,.skin-s70)::after{content:"";position:absolute;top:0;bottom:0;width:1.3vw;
   background:repeating-linear-gradient(0deg,rgba(70,30,0,.25) 0 2px,transparent 2px 7px),linear-gradient(90deg,#9a5218,#c98236 45%,#a85c1a);
   box-shadow:inset 0 1px 0 rgba(255,225,170,.35),inset 0 -2px 0 rgba(60,25,0,.5)}
-.tv :is(.skin-hifi,.skin-s70) #tvdock::before{left:0;border-radius:.4vw 0 0 .4vw}
-.tv :is(.skin-hifi,.skin-s70) #tvdock::after{right:0;border-radius:0 .4vw .4vw 0}
-:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock button{border-radius:.25vw;color:#f2f2f2;background:linear-gradient(#38383a,#0d0d0e);
+.tv #tvdock:is(.skin-hifi,.skin-s70)::before{left:0;border-radius:.4vw 0 0 .4vw}
+.tv #tvdock:is(.skin-hifi,.skin-s70)::after{right:0;border-radius:0 .4vw .4vw 0}
+#tvdock:is(.skin-hifi,.skin-s70,.skin-s80) button{border-radius:.25vw;color:#f2f2f2;background:linear-gradient(#38383a,#0d0d0e);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 .3vw 0 #050505,0 .6vw .9vw rgba(0,0,0,.4)}
-:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock button:focus{color:#ffd9a0;background:linear-gradient(#4a4744,#151413);transform:translateY(-.3vw);
+#tvdock:is(.skin-hifi,.skin-s70,.skin-s80) button:focus{color:#ffd9a0;background:linear-gradient(#4a4744,#151413);transform:translateY(-.3vw);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 .3vw 0 #050505,0 0 0 .3vw #ffb347,0 0 2.2vw .3vw rgba(255,150,40,.5)}
-:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock .hint{color:#1c1c1c}
-:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock .hint::before,:is(.skin-hifi,.skin-s70,.skin-s80) #tvdock .hint::after{content:"";width:4vw;height:1px;background:#2a2a2a;opacity:.6}
+#tvdock:is(.skin-hifi,.skin-s70,.skin-s80) .hint{color:#1c1c1c}
+#tvdock:is(.skin-hifi,.skin-s70,.skin-s80) .hint::before,#tvdock:is(.skin-hifi,.skin-s70,.skin-s80) .hint::after{content:"";width:4vw;height:1px;background:#2a2a2a;opacity:.6}
 
 /* Eighties wears the 70s strip's brushed aluminium without the walnut cheeks, with red lamps */
-.tv .skin-s80 #tvdock{--lamp:#ff4a2a;--lamp-off:#4a1f18;padding-left:1.3vw;padding-right:1.3vw}
+.tv #tvdock.skin-s80{--lamp:#ff4a2a;--lamp-off:#4a1f18;padding-left:1.3vw;padding-right:1.3vw}
 
 /* 1980s system: black textured plastic in a silver frame, white-outlined keys, orange display */
-.tv .skin-sys #tvdock{--lamp:#ff8a3c;--lamp-off:#3a2a20;border-radius:.5vw;font-family:"Josefin Sans","Gill Sans",sans-serif;
+.tv #tvdock.skin-sys{--lamp:#ff8a3c;--lamp-off:#3a2a20;border-radius:.5vw;font-family:"Josefin Sans","Gill Sans",sans-serif;
   background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px) 0 0/5px 5px,radial-gradient(rgba(0,0,0,.55) 1px,transparent 1.4px) 2px 3px/7px 7px,linear-gradient(150deg,#262627,#111112);
   box-shadow:0 1.6vw 3.2vw rgba(0,0,0,.7),inset 0 0 0 2px #a9acb0,inset 0 0 0 4px #0a0a0a}
-.skin-sys #tvdock button{border-radius:.25vw;color:#f1efe9;font-size:1.05vw;letter-spacing:.08em;padding-top:1.15vw;background:linear-gradient(#2c2c2d,#0b0b0b);
+#tvdock.skin-sys button{border-radius:.25vw;color:#f1efe9;font-size:1.05vw;letter-spacing:.08em;padding-top:1.15vw;background:linear-gradient(#2c2c2d,#0b0b0b);
   box-shadow:inset 0 0 0 2px #dcdad3,0 .3vw 0 #000,0 .6vw .9vw rgba(0,0,0,.5)}
-.skin-sys #tvdock button::before{border-radius:1px;width:.55vw;height:.42vw}
-.skin-sys #tvdock button:focus{color:#141210;background:linear-gradient(#f1efe9,#c9c6bd);transform:translateY(-.3vw);
+#tvdock.skin-sys button::before{border-radius:1px;width:.55vw;height:.42vw}
+#tvdock.skin-sys button:focus{color:#141210;background:linear-gradient(#f1efe9,#c9c6bd);transform:translateY(-.3vw);
   box-shadow:inset 0 0 0 2px #fff,0 .3vw 0 #000,0 0 0 .3vw #ff8a3c,0 0 2.2vw .3vw rgba(255,120,40,.5)}
-.skin-sys #tvdock button:focus::before{background:#ff6a1a}
-.skin-sys #tvdock .hint{font-family:"Share Tech Mono",monospace;font-weight:400;letter-spacing:.16em;color:#ff8a3c;text-shadow:0 0 .5vw rgba(255,120,40,.6)}
+#tvdock.skin-sys button:focus::before{background:#ff6a1a}
+#tvdock.skin-sys .hint{font-family:"Share Tech Mono",monospace;font-weight:400;letter-spacing:.16em;color:#ff8a3c;text-shadow:0 0 .5vw rgba(255,120,40,.6)}
 
 /* 2000s direct drive: satin gunmetal, rounded keys with a hairline edge, green LEDs */
-.tv :is(.skin-mod,.skin-smod) #tvdock{--lamp:#35c46a;--lamp-off:#2a2b2d;border-radius:1vw;font-family:Inter,"Helvetica Neue",Arial,sans-serif;
+.tv #tvdock:is(.skin-mod,.skin-smod){--lamp:#35c46a;--lamp-off:#2a2b2d;border-radius:1vw;font-family:Inter,"Helvetica Neue",Arial,sans-serif;
   background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.3px) 0 0/4px 4px,linear-gradient(#202124,#0d0e10);
   box-shadow:0 1.6vw 3.2vw rgba(0,0,0,.7),inset 0 0 0 1px #2c2e32,inset 0 1px 0 rgba(255,255,255,.12)}
-:is(.skin-mod,.skin-smod) #tvdock button{border-radius:.55vw;color:#eceef0;font-size:.95vw;font-weight:500;letter-spacing:.14em;background:linear-gradient(#3c3e42,#1a1b1d);
+#tvdock:is(.skin-mod,.skin-smod) button{border-radius:.55vw;color:#eceef0;font-size:.95vw;font-weight:500;letter-spacing:.14em;background:linear-gradient(#3c3e42,#1a1b1d);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px #4a4d52,0 .3vw 0 #050505,0 .6vw .9vw rgba(0,0,0,.5)}
-:is(.skin-mod,.skin-smod) #tvdock button:focus{color:#d8ffe6;background:linear-gradient(#4a4d52,#222326);transform:translateY(-.3vw);
+#tvdock:is(.skin-mod,.skin-smod) button:focus{color:#d8ffe6;background:linear-gradient(#4a4d52,#222326);transform:translateY(-.3vw);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px #6a6e74,0 .3vw 0 #050505,0 0 0 .28vw #35c46a,0 0 2.2vw .3vw rgba(53,196,106,.45)}
-:is(.skin-mod,.skin-smod) #tvdock .hint{font-weight:500;letter-spacing:.16em;color:#b9bdc4}
+#tvdock:is(.skin-mod,.skin-smod) .hint{font-weight:500;letter-spacing:.16em;color:#b9bdc4}
 
 /* ---------- toast ---------- */
 #tvtoast{display:none}

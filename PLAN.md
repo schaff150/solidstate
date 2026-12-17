@@ -460,6 +460,20 @@ there, Back returns to the record it was left from. Tried on the onn with the re
 Not measured: filling the list from a real server with thousands of albums, and the app handing that list to
 the page after each refresh. A pretend Subsonic server with a big list would show both.
 
+**Swapping the deck while a record plays (2026-12-17).** The record stood still at the first swap, and its deck's
+picture came late. Most of it was not the pictures: the graphics driver builds the small programs for a deck's
+shadows and gradients the first time it draws them, and the screen waits. Now `warm.js` draws the other two decks
+once, out of sight and a piece at a time, after each launch, and has each picture ready before it is needed. The
+colours no longer fade from deck to deck, and the control strip and the deck's name follow 0.2 s after the deck.
+Longest pause on the onn 4K Plus, screen recorded, five seconds between swaps:
+
+| Swap | Before | After |
+|---|---|---|
+| Modern to Seventies, first time | 0.7 to 1.2 s, then 0.45 s | under 0.09 s |
+| Seventies to Eighties, first time | 0.4 to 0.6 s | under 0.07 s |
+| Back to Modern | 0.07 to 0.08 s | usually under 0.1 s, once 0.18 s |
+| To a deck seen seconds ago | 0.18 to 0.22 s | 0.08 to 0.15 s |
+
 ## Phase 6: Play Store
 
 1. App bundle (AAB) signed through Play App Signing; target the Android version Play requires then.

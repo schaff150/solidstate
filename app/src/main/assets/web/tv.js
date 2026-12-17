@@ -58,8 +58,8 @@
   function showDock(focusPrimary) {
     if (settingsOpen() || troubleOpen()) return;   // never over the Settings panel or the trouble notice
     const wasOpen = dockOpen();
+    if (!wasOpen) dress();
     dock.classList.add('show');
-    dock.querySelector('.deckname').textContent = SKIN_NAME[currentSkin()];
     dock.dataset.state = state;
     if (focusPrimary || !dock.contains(document.activeElement)) dock.querySelector('[data-act=play]').focus();
     if (!wasOpen) { chosen = false; clearTimeout(dockTimer); }
@@ -84,12 +84,28 @@
     else if (a === 'next') skip();
     // The deck key swaps the deck for the record on the platter, for this visit only: it changes neither
     // Settings > Deck style nor the record's remembered era deck, so the record opens as before next time.
-    else if (a === 'deck') { setSkin(SKINS[(SKINS.indexOf(currentSkin()) + 1) % SKINS.length]); toast(SKIN_NAME[currentSkin()]); }
+    else if (a === 'deck') { setSkin(SKINS[(SKINS.indexOf(currentSkin()) + 1) % SKINS.length]); setTimeout(() => toast(SKIN_NAME[currentSkin()]), DRESS_AFTER); }
     // flipping a still record is choosing a side, not the final choice: keep the dock up for Start
     if (a === 'flip' && still) { setTimeout(() => { dock.dataset.state = state; }, 60); return; }
-    if (a !== 'crate' && a !== 'settings') { setTimeout(() => { dock.dataset.state = state; dock.querySelector('.deckname').textContent = SKIN_NAME[currentSkin()]; }, 60); choose(); }
+    if (a !== 'crate' && a !== 'settings') { setTimeout(() => { dock.dataset.state = state; }, 60); choose(); }
   }
   dockBtns.forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+  // The dock wears the deck's look through a skin-* class of its own, put on a moment after the deck's. It is the
+  // costliest single thing on the screen to draw again, and the record stands still while a swap is drawn, so the
+  // two are drawn one after the other (about 25 ms less in one go on the onn 4K Plus).
+  // The note with the deck's name waits with it.
+  const DRESS_AFTER = 200;
+  let dressT = 0;
+  function dress() {
+    const s = 'skin-' + currentSkin();
+    if (dock.classList.contains(s)) return;
+    dock.classList.add('dressing');
+    dock.classList.remove(...[...dock.classList].filter(c => /^skin-/.test(c))); dock.classList.add(s);
+    dock.querySelector('.deckname').textContent = SKIN_NAME[currentSkin()];
+    requestAnimationFrame(() => requestAnimationFrame(() => dock.classList.remove('dressing')));
+  }
+  dress();
+  new MutationObserver(() => { clearTimeout(dressT); dressT = setTimeout(dress, DRESS_AFTER); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // keep the Start/Stop label in step with the deck; once a button was chosen and the record starts, switch to the short hold
   new MutationObserver(() => { dock.dataset.state = state; if (dockOpen()) holdDock(); }).observe(document.body, { attributes: true, attributeFilter: ['data-state'] });
 

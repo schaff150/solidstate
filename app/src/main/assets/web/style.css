@@ -107,6 +107,11 @@ body{--tilt:7deg;--persp:4000px}
 /* The deck is not shown until it is known which one this record plays on, and a change of deck fades. */
 .undecided #stage>:not(#art):not(#facts){visibility:hidden}
 #stage{transition:opacity .35s}
+/* while the deck is swapped (setSkin): no fading from one deck's colours to the next. Only these parts; the arm's glide and the cover's fade stay */
+.swapping :is(.armimg,.controls i,#dial .st,#dial .glass){transition:none!important}
+/* the cover pictures and the record hold no text, so they need not take each deck's type and ink: taking it
+   had them painted again at every swap, for nothing */
+#art .frame,.record-wrap{color:#fff;font:16px sans-serif}
 #stage.swap{opacity:0}
 #art .peek{position:absolute;left:20%;top:16.5%;width:60%;aspect-ratio:1;border-radius:50%;opacity:0;pointer-events:none}
 #art .peek img{display:none}

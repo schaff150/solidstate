@@ -2,6 +2,7 @@
 # Run the unit tests and build the SolidState APK on the build host, in a throwaway container. Nothing is installed on
 # the host itself. Run it on the build host:
 #   bash buildhost/build.sh <source dir> [version code] [version name]
+# The version code is the GitHub build's; the Play build gets the next one up, so go up by two each release.
 # Everything it keeps lives under $SOLIDSTATE_BUILD: the signing keystore and its password
 # (never in git), the Gradle download cache, and out/.
 # Capped at 6 CPUs / 4 GB so the host's other services keep their headroom.
@@ -44,6 +45,7 @@ if [ -n "${AAB:-}" ]; then
   tvonly() { tr "\n" " " < "$1" | grep -E "android.software.leanback\"[^>]*required=\"true\"" >/dev/null; }
   for m in $(manifests playRelease); do tvonly "$m" || { echo "FAIL: the Play build is not for TVs only"; exit 1; }; done
   for m in $(manifests githubRelease); do if tvonly "$m"; then echo "the TV-only check passes the GitHub build too"; exit 1; fi; done
+  for m in $(manifests playRelease); do grep -q "android:versionCode=\"$((SOLIDSTATE_VERSION_CODE + 1))\"" "$m" || { echo "FAIL: the Play build'"'"'s version code is not one above the GitHub build'"'"'s"; exit 1; }; done
   play=$(unzip -p /out/solidstate-play.aab "base/dex/*.dex" | grep -ac "schaff150/solidstate/Updater" || true)
   github=$(unzip -p /out/solidstate.apk "classes*.dex" | grep -ac "schaff150/solidstate/Updater" || true)
   [ "$github" -gt 0 ] || { echo "the class check found no updater in the GitHub build either"; exit 1; }

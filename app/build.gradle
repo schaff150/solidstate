@@ -12,6 +12,10 @@ def ks = System.getenv("SOLIDSTATE_KEYSTORE")
 def updateHome = "https://github.com/schaff150/solidstate"
 def updateTest = (System.getenv("SOLIDSTATE_UPDATE_BASE") ?: "").trim().replaceAll('/+$', '')
 
+// The Play build's version code is always one above the GitHub build's, so a TV on the newest GitHub build can
+// still move to Play (Play only replaces a copy with a higher code). So each release goes up by two.
+def releaseCode = Integer.parseInt(System.getenv("SOLIDSTATE_VERSION_CODE") ?: "1")
+
 android {
     namespace "io.github.schaff150.solidstate"
     compileSdk 34
@@ -19,7 +23,7 @@ android {
         applicationId "io.github.schaff150.solidstate"
         minSdk 26
         targetSdk 34
-        versionCode Integer.parseInt(System.getenv("SOLIDSTATE_VERSION_CODE") ?: "1")
+        versionCode releaseCode
         versionName System.getenv("SOLIDSTATE_VERSION_NAME") ?: "0.1.0-dev"
     }
     buildFeatures { buildConfig true }
@@ -36,6 +40,7 @@ android {
         }
         play {
             dimension "channel"
+            versionCode releaseCode + 1
             buildConfigField "String", "CHANNEL", '"play"'
         }
     }

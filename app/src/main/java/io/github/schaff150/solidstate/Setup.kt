@@ -14,7 +14,8 @@ import kotlin.concurrent.thread
  *  - Emby: find or type the server, then a name and password (Emby has no Quick Connect);
  *  - Subsonic servers (Navidrome and the like): find or type the server, then a name and password;
  *  - Plex: a short code typed at plex.tv/link, then the server and the music library, picked
- *    automatically when there is only one.
+ *    automatically when there is only one;
+ *  - the demo library, for somebody with no music server: Navidrome's public demo, one press.
  *
  * Nothing here goes anywhere but the music server itself, and plex.tv for Plex. A password is used
  * once and dropped: Jellyfin and Emby hand back a token, and for Subsonic only a salted hash of it is kept.
@@ -58,6 +59,15 @@ class Setup(private val core: Core) {
     /** plex.tv's address. Tests point it at a pretend one. */
     @Volatile var plexTv = "https://plex.tv"
 
+    /** A public server with a sign-in its makers publish for anybody to use. */
+    class Demo(val address: String, val user: String, val password: String)
+
+    /** The demo library. Tests point it at a pretend one. */
+    @Volatile var demoLibrary = Demo("https://demo.navidrome.org", "demo", "demo")
+
+    /** The wait before the demo library is tried again. Tests shorten it. */
+    @Volatile var demoRetryMs = 3000L
+
     // ---------- the routes under /api/setup/ ----------
 
     fun handle(route: String, post: Boolean, body: JSONObject, viaPhone: Boolean): Reply = try {
@@ -68,6 +78,7 @@ class Setup(private val core: Core) {
             route == "check" -> check(body.optString("address"), viaPhone)
             route == "quickconnect" -> newCode(viaPhone)
             route == "login" -> login(body.optString("user"), body.optString("password"), viaPhone)
+            route == "demo" -> demo(viaPhone)
             route == "plex/start" -> plexStart(viaPhone)
             route == "plex/choose" -> plexChoose(body.optString("id"), viaPhone)
             route == "cancel" -> { pending = null; ok(viaPhone) }
@@ -259,6 +270,28 @@ class Setup(private val core: Core) {
         }
     }
 
+    /** Connect the demo library. Only when nothing is connected: one press must not replace somebody's own server. */
+    private fun demo(viaPhone: Boolean): Reply {
+        if (core.account() != null) return fail("A music server is already connected", viaPhone)
+        val d = demoLibrary
+        // The public demo has slow moments (it failed twice and then answered at once, 2026-12-17): three tries before giving up.
+        var s: SubsonicSignIn.SignedIn? = null
+        val until = System.currentTimeMillis() + DEMO_MS
+        for (attempt in 1..DEMO_TRIES) {
+            if (attempt > 1) Thread.sleep(demoRetryMs)
+            try { s = SubsonicSignIn(d.address).byName(d.user, d.password); break } catch (e: IOException) {
+                if ((e as? SourceException)?.refused == true || System.currentTimeMillis() > until) break
+            }
+        }
+        if (s == null) {
+            return fail("The demo library did not answer. Check that the TV is connected to the internet, or try again later.", viaPhone)
+        }
+        val p = Pending("subsonic", d.address, ServerInfo("Navidrome demo", "", "Navidrome"), false)
+        pending = p
+        signedIn(p, Account("subsonic", p.address, p.info.name, s.user, s.user, s.secret))
+        return ok(viaPhone)
+    }
+
     private fun signedIn(p: Pending, account: Account) {
         // A different Jellyfin or Emby server or user is replaced: tell the old server to forget its sign-in.
         val old = core.account()
@@ -387,6 +420,9 @@ class Setup(private val core: Core) {
         const val SWEEP_MS = 6000L
         const val PLEX_CODE_MS = 15 * 60_000L
         const val MAX_LOGIN_FAILURES = 8
+        const val DEMO_TRIES = 3
+        /** No new try at the demo library is begun after this long. */
+        const val DEMO_MS = 20_000L
         const val DOOR_AFTER_DONE_MS = 60_000L
     }
 }

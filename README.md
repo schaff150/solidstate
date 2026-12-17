@@ -37,7 +37,8 @@ It asks GitHub for one small file to do this, and nothing else.
 
 - Android TV or Google TV, Android 8 or newer, with a reasonably current Android System WebView
   (Chrome 88 or newer).
-- A music server on your home network.
+- A music server on your home network. No server? **Try the demo library** on the setup screen plays
+  about 50 albums from Navidrome's public demo server.
 
 Plex and Emby support is written from their published APIs and has not yet been tried on a real
 server. Reports are welcome.

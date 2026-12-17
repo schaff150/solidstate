@@ -65,6 +65,44 @@ class SubsonicTest {
         } finally { notMusic.stop() }
     }
 
+    @Test fun theDemoLibraryConnectsWithOnePress() {
+        setup.demoLibrary = Setup.Demo(ss.base, "sam", FakeSubsonic.PASSWORD)
+        val r = post("demo", viaPhone = true)
+        assertTrue(r.json.toString(), r.json.getBoolean("ok"))
+        val s = r.json.getJSONObject("state")
+        assertTrue(s.getBoolean("configured")); assertTrue(s.isNull("pending"))
+        assertEquals("Navidrome demo", s.getJSONObject("server").getString("name"))
+        val lib = core.library!!
+        waitFor("the shelf") { !lib.syncing && lib.count() == ss.albums }
+    }
+
+    @Test fun theDemoLibraryNeverReplacesAServerThatIsConnected() {
+        signIn()
+        val before = settings.getSecret("source.token")
+        setup.demoLibrary = Setup.Demo("http://127.0.0.1:9", "demo", "demo")
+        assertFalse(post("demo").json.getBoolean("ok"))
+        assertEquals(before, settings.getSecret("source.token"))
+        assertEquals(ss.base, setup.state(false).getJSONObject("server").getString("address"))
+    }
+
+    @Test fun aDemoLibraryWithASlowMomentIsTriedAgain() {
+        setup.demoLibrary = Setup.Demo(ss.base, "sam", FakeSubsonic.PASSWORD)
+        setup.demoRetryMs = 10
+        ss.busyFor = 2
+        val r = post("demo")
+        assertTrue(r.json.toString(), r.json.getBoolean("ok"))
+        assertEquals(3, ss.asked.count { it.startsWith("ping") })
+    }
+
+    @Test fun aDemoLibraryThatDoesNotAnswerSaysSo() {
+        setup.demoRetryMs = 10
+        setup.demoLibrary = Setup.Demo("http://127.0.0.1:9", "demo", "demo")
+        val r = post("demo")
+        assertFalse(r.json.getBoolean("ok"))
+        assertTrue(r.json.getString("error").startsWith("The demo library did not answer"))
+        assertNull(core.library)
+    }
+
     @Test fun onlyTheHomeNetworkIsSwept() {
         val near = Net.neighbours("192.168.1.50")
         assertEquals(254, near.size)

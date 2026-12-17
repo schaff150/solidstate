@@ -63,6 +63,7 @@
 
     if (st === 'server') {
       show($('#btnKeep'), S.configured);
+      show($('#btnDemo'), !S.configured); show($('#demoNote'), !S.configured);   // never in place of somebody's own server
       if (!looked) { looked = true; discover(); }
     }
 
@@ -170,6 +171,12 @@
     toast('Asking plex.tv for a code');
     const r = await act('plex/start', {}, 'server');
     if (r && r.ok) { changing = false; pwOpen = false; err.signin = ''; render(); }
+  };
+  $('#btnDemo').onclick = async () => {
+    if (busy) return;
+    toast('Connecting the demo library. This can take a moment', 60000);   // up to while it is tried again
+    await act('demo', {}, 'server');
+    $('#toast').classList.remove('show');
   };
   $('#choices').addEventListener('click', e => { const b = e.target.closest('button'); if (b) act('plex/choose', { id: b.dataset.id }, 'signin'); });
   $('#btnKeep').onclick = () => { changing = false; render(); };

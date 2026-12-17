@@ -12,6 +12,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class FakeSubsonic(@Volatile var albums: Int = 5) : NanoHTTPD("127.0.0.1", 0) {
     /** True: asked for FLAC, it converts. False: it sends the file as it is, like a server with no FLAC converter. */
     @Volatile var flacConverter = false
+    /** This many requests are turned away first, like a server having a slow moment. */
+    @Volatile var busyFor = 0
     /** Every request, as method and query, for checking what was asked. */
     val asked = CopyOnWriteArrayList<String>()
     val base: String get() = "http://127.0.0.1:$listeningPort"
@@ -47,6 +49,7 @@ class FakeSubsonic(@Volatile var albums: Int = 5) : NanoHTTPD("127.0.0.1", 0) {
         if (!uri.startsWith("/rest/")) return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "not found")
         val method = uri.removePrefix("/rest/").removeSuffix(".view")
         asked.add(method + "?" + (s.queryParameterString ?: ""))
+        if (busyFor > 0) { busyFor--; return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "text/plain", "busy") }
         val p = s.parms
         val user = p["u"] ?: return failed(10, "Required parameter is missing: u")
         if (user != "sam" || p["t"] != SubsonicApi.md5(PASSWORD + p["s"])) return failed(40, "Wrong username or password")

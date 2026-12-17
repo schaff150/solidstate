@@ -1,6 +1,6 @@
 # SolidState privacy policy
 
-Last changed: 16 December 2026
+Last changed: 17 December 2026
 
 SolidState is a music player for Android TV. It has no accounts of its own, no adverts, no
 analytics and no tracking. Its makers run no servers and receive nothing from the app.
@@ -24,6 +24,9 @@ Sign out removes the sign-in, the album list and the look-ups. Removing the app 
 - **Your own music server** (Navidrome or another Subsonic server, Jellyfin, Emby or Plex), for
   your albums, covers and songs. This traffic stays on your home network unless your server is
   somewhere else.
+- **Navidrome's public demo server** (demo.navidrome.org), only if you choose the demo library on the
+  setup screen. It then stands in for your own music server: the app asks it for albums, covers and
+  songs, using the public demo sign-in.
 - **plex.tv**, only if you connect a Plex server, to link the TV to your Plex account. The requests
   carry the TV's model name, a random number made by the app to tell this TV apart, and, once you
   have linked it, the sign-in plex.tv gave.

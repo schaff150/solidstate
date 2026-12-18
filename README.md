@@ -9,6 +9,8 @@ code the TV shows.
 
 Free, no adverts, no tracking, no account of ours.
 
+https://github.com/user-attachments/assets/1bb837b4-81ff-4067-bb15-0a8d1d07fcb1
+
 ![A record playing on the seventies deck](graphics/screenshots/seventies_playing.jpg)
 
 | | |
